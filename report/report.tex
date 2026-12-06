@@ -1,0 +1,574 @@
+%% ===================================================================
+%% MLIA Final Project Report Template
+%% NVAE: A Deep Hierarchical Variational Autoencoder on SYSU-Shape
+%%
+%% How to use:
+%%   * Everything in RED brackets (\fillin{...}) is a placeholder.
+%%     Search for "\fillin" to find every spot that still needs work.
+%%   * Put images in a folder called figures/ next to this file.
+%%     Until an image exists, a gray placeholder box is drawn instead,
+%%     so the file always compiles.
+%%   * Compile with pdflatex (works on Overleaf as is).
+%% ===================================================================
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,top=1in,bottom=1in,left=1in,right=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlength{\parindent}{0in}
+\setlength{\parskip}{6pt}
+
+%% ---------- Helper macros ----------
+% Red placeholder text. Delete or replace before submitting.
+\newcommand{\fillin}[1]{\textcolor{red}{[#1]}}
+
+% Figure that falls back to a gray box if the image file is missing.
+% Usage: \figorbox{filename.png}{width}{box height}
+\newcommand{\figorbox}[3]{%
+  \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{%
+    \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\small\color{gray}%
+      Placeholder: \texttt{figures/\detokenize{#1}}}}}}
+
+% Math shortcuts
+\newcommand{\vz}{\mathbf{z}}
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\Normal}{\mathcal{N}}
+\DeclareMathOperator{\E}{\mathbb{E}}
+
+%% ===================================================================
+\begin{document}
+
+%% ---------- Title block ----------
+\begin{center}
+  {\LARGE\bfseries Unconditional Image Generation on SYSU-Shape\\[4pt]
+   with NVAE: A Deep Hierarchical Variational Autoencoder}\\[12pt]
+  {\large Levi \fillin{Halebo} \quad Jarret Phon \quad
+          Darius \fillin{Deng} \quad Mehnaz Tasnim}\\[4pt]
+  {\normalsize \fillin{UVA computing IDs}}\\[6pt]
+  Machine Learning in Image Analysis (MLIA), Fall 2026\\
+  University of Virginia\\[4pt]
+  December 10, 2026
+\end{center}
+\vspace{0.3\baselineskip}
+\hrule
+\vspace{0.5\baselineskip}
+
+%% ---------- Abstract ----------
+\begin{abstract}
+\noindent
+\fillin{4 to 6 sentences.} Variational autoencoders (VAEs) train stably and
+sample quickly, but they have historically produced blurrier images than GANs
+and autoregressive models. NVAE~\cite{vahdat2020nvae} closes much of this gap
+with a deep hierarchy of latent variables, carefully designed residual cells,
+and several techniques that keep training stable. In this project we train
+NVAE without labels on the combined airplane, bicycle, boat, car, and motorbike
+images of the SYSU-Shape dataset~\cite{sysushape} at
+\fillin{resolution}$\times$\fillin{resolution}. We evaluate the generated
+images with FID, KID, and Inception Score, and we analyze whether the model
+covers all five categories or favors some of them. Our model reaches an FID of
+\fillin{X}, a KID of \fillin{X}, and an IS of \fillin{X}.
+\fillin{One sentence on the main finding about diversity or category bias.}
+\end{abstract}
+
+%% ===================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\textbf{Problem.} Generative modeling asks a model to learn the distribution
+$p(\vx)$ of a set of images and then draw new samples from it.
+\fillin{Why this matters for image analysis: data augmentation, representation
+learning, anomaly detection, and so on.}
+
+\textbf{Challenge.} \fillin{VAEs are stable and fast to sample but produce
+blurry samples, and their likelihoods trailed autoregressive and flow models.
+Making VAEs deeper should help, but deep hierarchical VAEs are hard to train
+because the KL term can grow without bound and cause instability.}
+
+\textbf{This project.} We study NVAE~\cite{vahdat2020nvae} and apply it to an
+unconditional image generation task (Experiment A in the project
+description). Our contributions are:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \fillin{We train NVAE on the combined five-category SYSU-Shape dataset on Rivanna.}
+  \item \fillin{We evaluate sample quality and diversity with FID, KID, and IS.}
+  \item \fillin{We measure category coverage of generated images with a pretrained classifier.}
+  \item \fillin{We discuss limitations and possible extensions such as class conditioning.}
+\end{itemize}
+
+%% ===================================================================
+\section{Related Work}
+\label{sec:related}
+
+\fillin{About one paragraph per family. End each with its main limitation.}
+
+\textbf{Generative adversarial networks.} GANs~\cite{goodfellow2014gan}
+produce sharp samples but train unstably and can suffer mode collapse.
+\fillin{...}
+
+\textbf{Autoregressive models.} PixelCNN~\cite{vandenoord2016pixelcnn} and its
+successors reach strong likelihoods but sample one pixel at a time, which is
+slow. \fillin{...}
+
+\textbf{Normalizing flows.} Flows such as RealNVP~\cite{dinh2017realnvp} and
+Glow~\cite{kingma2018glow} give exact likelihoods, but each layer must be
+invertible, which restricts the network design. \fillin{...}
+
+\textbf{Hierarchical VAEs.} The VAE~\cite{kingma2014vae} was extended with
+deeper latent hierarchies in IAF-VAE~\cite{kingma2016iaf} and
+BIVA~\cite{maaloe2019biva}. \fillin{These works focused on the statistical
+model and borrowed network designs from classification. NVAE instead focuses
+on the architecture.}
+
+\textbf{Diffusion models.} \fillin{Optional: briefly position DDPM~\cite{ho2020ddpm}
+and later diffusion models, which now lead on sample quality.}
+
+%% ===================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{Variational Autoencoders}
+A VAE pairs an encoder $q_\phi(\vz\mid\vx)$ with a decoder $p_\theta(\vx\mid\vz)$
+and a prior $p(\vz)$. It is trained by maximizing the evidence lower bound
+(ELBO):
+\begin{equation}
+  \log p_\theta(\vx) \;\geq\;
+  \mathcal{L}(\vx) =
+  \E_{q_\phi(\vz\mid\vx)}\big[\log p_\theta(\vx\mid\vz)\big]
+  - \KL\big(q_\phi(\vz\mid\vx)\,\|\,p(\vz)\big).
+  \label{eq:elbo}
+\end{equation}
+\fillin{One or two sentences interpreting the reconstruction and KL terms.}
+
+\subsection{Hierarchical Latent Structure}
+NVAE splits the latent variables into $L$ groups
+$\vz = \{\vz_1, \dots, \vz_L\}$, ordered from coarse to fine. Both the prior
+and the approximate posterior are factorized top down:
+\begin{equation}
+  p(\vz) = \prod_{l=1}^{L} p(\vz_l \mid \vz_{<l}), \qquad
+  q(\vz \mid \vx) = \prod_{l=1}^{L} q(\vz_l \mid \vz_{<l}, \vx).
+  \label{eq:hier}
+\end{equation}
+\fillin{Describe the bottom-up encoder and the top-down shared generative path.
+Refer to Figure~\ref{fig:arch}.}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{nvae_architecture.png}{0.75\textwidth}{2.2in}
+  \caption{NVAE architecture: a bottom-up encoder and a top-down decoder that
+  share parameters for the prior. Adapted from~\cite{vahdat2020nvae}.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Residual Cells}
+\fillin{Decoder cells use depthwise separable convolutions for a large
+receptive field with few parameters. Both cells use batch normalization, Swish
+activations, and squeeze-and-excitation. Explain why each choice matters.}
+
+\subsection{Stabilizing Training}
+\textbf{Residual Normal distributions.} The posterior is parameterized
+relative to the prior. If $p(z_l^i\mid\vz_{<l}) = \Normal(\mu_i, \sigma_i)$,
+then
+\begin{equation}
+  q(z_l^i \mid \vz_{<l}, \vx) =
+  \Normal\big(\mu_i + \Delta\mu_i,\; \sigma_i \cdot \Delta\sigma_i\big),
+\end{equation}
+so the encoder only predicts the relative shifts $\Delta\mu_i$ and
+$\Delta\sigma_i$, and the KL term becomes
+\begin{equation}
+  \KL\big(q \,\|\, p\big) = \tfrac{1}{2}\left(
+    \frac{\Delta\mu_i^2}{\sigma_i^2} + \Delta\sigma_i^2
+    - \log \Delta\sigma_i^2 - 1 \right).
+\end{equation}
+
+\textbf{Spectral regularization.} \fillin{To bound how sharply the encoder
+output can change with its input, NVAE adds
+$\lambda \sum_i s^{(i)}$ to the loss, where $s^{(i)}$ is the largest singular
+value of layer $i$, estimated with power iteration.}
+
+\textbf{Other details.} \fillin{KL warm-up, KL balancing across groups, and
+normalizing flows in the encoder if you used them.}
+
+%% ===================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Dataset}
+We use the airplane, bicycle, boat, car, and motorbike images from the
+SYSU-Shape dataset~\cite{sysushape}. Following Experiment A, all five
+categories are merged into one training set and no category labels are given
+to the model. Table~\ref{tab:data} lists the number of images per category.
+
+\begin{table}[H]
+  \centering
+  \caption{SYSU-Shape images used for training.}
+  \label{tab:data}
+  \begin{tabular}{lccccc|c}
+    \toprule
+    & Airplane & Bicycle & Boat & Car & Motorbike & Total \\
+    \midrule
+    \# images & 472 & 224 & 196 & 302 & 347 & 1541 \\
+    Share (\%) & 30.6 & 14.5 & 12.7 & 19.6 & 22.5 & 100 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Preprocessing.} We construct nine versions of the dataset by combining
+three padding modes (constant, edge, and reflection) with three image
+resolutions ($32\times32$, $64\times64$, and $128\times128$ pixels). Each
+version contains the same images from all five categories. Images are first
+converted to RGB and padded to a square, with padding distributed as evenly
+as possible on opposite sides. Constant padding uses zero-valued pixels
+(black), edge padding repeats boundary pixels, and reflection padding mirrors
+image content at the boundaries. The padded images are then resized using
+Lanczos resampling, preserving the proportions of the original image content.
+Each resolution is generated directly from the original images.
+
+During loading, images are converted to floating-point tensors with pixel
+values scaled from $[0,255]$ to $[0,1]$.
+
+Random data augmentation applied to the current preprocessing pipeline:
+\begin{itemize}
+    \item \fillin{}
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/train_test_split.png}
+    \caption{Training, validation, and test splits of SYSU-Shape images}
+    \label{fig:train_test_split}
+\end{figure}
+
+Each dataset version is partitioned into training, validation, and test sets
+using an approximately $80\%$/$10\%$/$10\%$ split. Each split is
+stratified by category to preserve the original category proportions as
+closely as integer sample counts permit. A fixed random seed makes the
+partition reproducible; using the same seed and corresponding filenames
+across all nine versions keeps each original image in the same split for
+every padding mode and resolution.
+
+
+\subsection{Implementation Details}
+\fillin{Say whether you used the official NVAE code
+(\url{https://github.com/NVlabs/NVAE}) and what you changed.}
+Table~\ref{tab:hparams} summarizes the configuration.
+
+\begin{table}[H]
+  \centering
+  \caption{Model and training configuration.}
+  \label{tab:hparams}
+  \begin{tabular}{ll}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Image resolution            & \fillin{e.g.\ $64\times64$} \\
+    Latent scales / groups per scale & \fillin{} \\
+    Channels (initial)          & \fillin{} \\
+    Cells per group (enc / dec) & \fillin{} \\
+    Normalizing flows in encoder & \fillin{yes / no} \\
+    Batch size                  & \fillin{} \\
+    Epochs                      & \fillin{} \\
+    Optimizer / learning rate   & \fillin{Adamax, $10^{-2}$ with cosine decay} \\
+    KL warm-up                  & \fillin{} \\
+    Spectral reg.\ weight $\lambda$ & \fillin{} \\
+    Hardware                    & \fillin{Rivanna, GPU type and count} \\
+    Training time               & \fillin{} \\
+    Parameters                  & \fillin{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Evaluation Metrics}
+We generate \fillin{N} images and compare them with the \fillin{training or
+held-out} real images. All metrics use Inception-v3 features
+\fillin{via the library you used, e.g.\ torch-fidelity or clean-fid}.
+
+\textbf{Fréchet Inception Distance (FID)}~\cite{heusel2017fid} fits a
+Gaussian to the real features $(\mu_r,\Sigma_r)$ and to the generated features
+$(\mu_g,\Sigma_g)$:
+\begin{equation}
+  \mathrm{FID} = \|\mu_r - \mu_g\|_2^2
+  + \mathrm{Tr}\!\left(\Sigma_r + \Sigma_g - 2(\Sigma_r\Sigma_g)^{1/2}\right).
+\end{equation}
+Lower is better.
+
+\textbf{Kernel Inception Distance (KID)}~\cite{binkowski2018kid} is the
+squared maximum mean discrepancy between the two feature sets with a cubic
+polynomial kernel. It is unbiased and more reliable than FID for small sample
+sizes. Lower is better.
+
+\textbf{Inception Score (IS)}~\cite{salimans2016is} rewards images that are
+confidently classified and diverse as a set:
+\begin{equation}
+  \mathrm{IS} = \exp\!\Big(\E_{\vx\sim p_g}
+  \KL\big(p(y\mid\vx)\,\|\,p(y)\big)\Big).
+\end{equation}
+Higher is better.
+
+\textbf{Sampling temperature.} \fillin{NVAE samples are usually drawn with a
+reduced prior temperature $t<1$. State which $t$ you used, and whether
+batch-norm statistics were readjusted before sampling.}
+
+%% ===================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Quantitative Results}
+Table~\ref{tab:metrics} reports FID, KID, and IS for unconditional
+generation. \fillin{Optional: report several temperatures to show the
+quality versus diversity trade-off. The ``Real images'' row gives a
+reference IS for the dataset itself.}
+
+\begin{table}[H]
+  \centering
+  \caption{Unconditional generation on SYSU-Shape (all five categories).
+  FID and KID: lower is better. IS: higher is better. KID is reported
+  $\times 10^{3}$, mean $\pm$ std over subsets.}
+  \label{tab:metrics}
+  \begin{tabular}{lccc}
+    \toprule
+    Setting & FID $\downarrow$ & KID ($\times10^3$) $\downarrow$ & IS $\uparrow$ \\
+    \midrule
+    NVAE, $t = \fillin{0.6}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
+    NVAE, $t = \fillin{0.8}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
+    NVAE, $t = \fillin{1.0}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
+    \midrule
+    Real images (reference) & -- & -- & \fillin{} $\pm$ \fillin{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\fillin{Interpret the numbers. How do they compare with what you expected
+from the paper, given the smaller dataset and model?}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{training_curves.png}{0.7\textwidth}{2in}
+  \caption{Training curves: \fillin{negative ELBO (or bits per dimension),
+  reconstruction loss, and KL term} over \fillin{epochs/iterations}.}
+  \label{fig:curves}
+\end{figure}
+
+\subsection{Qualitative Results}
+Figure~\ref{fig:samples} shows \fillin{at least 10} randomly selected
+samples. \fillin{Say whether they were cherry-picked or random, and which
+temperature was used.}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{samples_grid.png}{0.9\textwidth}{3in}
+  \caption{Unconditional NVAE samples on SYSU-Shape at $t=\fillin{}$.
+  \fillin{Random, not cherry-picked.}}
+  \label{fig:samples}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \figorbox{recon_real.png}{\textwidth}{1.6in}
+    \caption{Real test images.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \figorbox{recon_output.png}{\textwidth}{1.6in}
+    \caption{NVAE reconstructions.}
+  \end{subfigure}
+  \caption{Reconstructions. \fillin{Optional, but useful for showing that the
+  latent hierarchy captures the input.}}
+  \label{fig:recon}
+\end{figure}
+
+\subsection{Category Coverage and Diversity}
+To check whether the model covers all five categories, we classify the
+generated images with \fillin{a pretrained classifier, e.g.\ ResNet-50 on
+ImageNet with class mapping, or a classifier we trained on SYSU-Shape with
+X\% test accuracy}. Table~\ref{tab:coverage} compares the predicted category
+distribution of generated images with the training distribution.
+
+\begin{table}[H]
+  \centering
+  \caption{Category distribution of training images versus generated images
+  (\fillin{N} samples).}
+  \label{tab:coverage}
+  \begin{tabular}{lccccc|c}
+    \toprule
+    & Airplane & Bicycle & Boat & Car & Motorbike & Unrecognizable \\
+    \midrule
+    Training (\%)  & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} & -- \\
+    Generated (\%) & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\fillin{Discuss: Are all five categories present? Is any category over or
+under represented relative to the training data? Are there signs of mode
+collapse (near-duplicate samples, low variety within a category)? A
+nearest-neighbor check against training images can show whether the model is
+memorizing.}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{failure_cases.png}{0.8\textwidth}{1.6in}
+  \caption{Representative failure cases: \fillin{e.g.\ blurry shapes, mixed
+  categories, broken thin structures such as bicycle spokes.}}
+  \label{fig:failures}
+\end{figure}
+
+%% ===================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Does the model learn the data distribution?} \fillin{...}
+
+\textbf{Does it favor certain categories?} \fillin{Connect to
+Table~\ref{tab:coverage}, the dataset balance in Table~\ref{tab:data}, and
+which shapes are easier to model.}
+
+\textbf{Conditional versus unconditional.} NVAE as released is an
+unconditional model, so we ran Experiment A only.
+\fillin{If you tried a class-conditional variant, compare here. Otherwise
+explain what you would expect conditioning to change in quality, diversity,
+and controllability.}
+
+%% ===================================================================
+\section{Critique and Future Work}
+\label{sec:critique}
+
+\fillin{Strengths of the paper and of our results.}
+
+\textbf{Limitations.}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \fillin{High memory and compute needs; what you had to scale down to fit on Rivanna.}
+  \item \fillin{Sample quality still behind modern diffusion models and GANs.}
+  \item \fillin{Dependence on reduced temperature and batch-norm readjustment to get good samples.}
+  \item \fillin{Limits of our evaluation: small sample count, Inception features on non-ImageNet shapes.}
+\end{itemize}
+
+\textbf{Future directions.} \fillin{Class conditioning, longer training or
+larger models, higher resolution, comparison against a diffusion baseline.}
+
+%% ===================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+\fillin{3 to 4 sentences: what you did, the main numbers, the main finding.}
+
+%% ===================================================================
+\appendix
+
+\section{Reproducibility}
+\label{app:repro}
+Code: \fillin{repository link or submitted zip name}.
+
+\fillin{Steps to run the inference and testing pipeline, which you will demo
+in the oral exam:}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item Environment: \fillin{Python and PyTorch versions; \texttt{pip install -r requirements.txt}}
+  \item Data: \fillin{download script and expected folder layout}
+  \item Training: \fillin{command}
+  \item Sampling: \fillin{command, checkpoint path, temperature}
+  \item Evaluation: \fillin{command for FID / KID / IS}
+\end{enumerate}
+
+\section{Team Contributions}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{0.7\textwidth}}
+    \toprule
+    Member & Contribution \\
+    \midrule
+    Jarret \fillin{} &  \\
+    Mehnaz Tasnim    &  \\
+    Darius \fillin{} &  \\
+    Levi \fillin{}   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ===================================================================
+\begin{thebibliography}{99}
+\small
+
+\bibitem{vahdat2020nvae}
+A.~Vahdat and J.~Kautz.
+\newblock NVAE: A deep hierarchical variational autoencoder.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2020.
+\newblock \url{https://arxiv.org/abs/2007.03898}
+
+\bibitem{sysushape}
+L.~Lin, X.~Wang, W.~Yang, and J.~Lai.
+\newblock Discriminatively trained and-or graph models for object shape detection.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence (T-PAMI)}, 2014.
+\newblock DOI: 10.1109/TPAMI.2014.2359888.
+\newblock Dataset: \url{https://github.com/bearpaw/sysu-shape-dataset}
+
+\bibitem{kingma2014vae}
+D.~P. Kingma and M.~Welling.
+\newblock Auto-encoding variational Bayes.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2014.
+
+\bibitem{kingma2016iaf}
+D.~P. Kingma, T.~Salimans, R.~Jozefowicz, X.~Chen, I.~Sutskever, and M.~Welling.
+\newblock Improved variational inference with inverse autoregressive flow.
+\newblock In \emph{NeurIPS}, 2016.
+
+\bibitem{maaloe2019biva}
+L.~Maal{\o}e, M.~Fraccaro, V.~Li{\'e}vin, and O.~Winther.
+\newblock BIVA: A very deep hierarchy of latent variables for generative modeling.
+\newblock In \emph{NeurIPS}, 2019.
+
+\bibitem{goodfellow2014gan}
+I.~Goodfellow, J.~Pouget-Abadie, M.~Mirza, B.~Xu, D.~Warde-Farley, S.~Ozair,
+A.~Courville, and Y.~Bengio.
+\newblock Generative adversarial nets.
+\newblock In \emph{NeurIPS}, 2014.
+
+\bibitem{vandenoord2016pixelcnn}
+A.~van~den Oord, N.~Kalchbrenner, L.~Espeholt, O.~Vinyals, A.~Graves, and K.~Kavukcuoglu.
+\newblock Conditional image generation with PixelCNN decoders.
+\newblock In \emph{NeurIPS}, 2016.
+
+\bibitem{dinh2017realnvp}
+L.~Dinh, J.~Sohl-Dickstein, and S.~Bengio.
+\newblock Density estimation using Real NVP.
+\newblock In \emph{ICLR}, 2017.
+
+\bibitem{kingma2018glow}
+D.~P. Kingma and P.~Dhariwal.
+\newblock Glow: Generative flow with invertible 1x1 convolutions.
+\newblock In \emph{NeurIPS}, 2018.
+
+\bibitem{ho2020ddpm}
+J.~Ho, A.~Jain, and P.~Abbeel.
+\newblock Denoising diffusion probabilistic models.
+\newblock In \emph{NeurIPS}, 2020.
+
+\bibitem{heusel2017fid}
+M.~Heusel, H.~Ramsauer, T.~Unterthiner, B.~Nessler, and S.~Hochreiter.
+\newblock GANs trained by a two time-scale update rule converge to a local Nash equilibrium.
+\newblock In \emph{NeurIPS}, 2017.
+
+\bibitem{binkowski2018kid}
+M.~Bi{\'n}kowski, D.~J. Sutherland, M.~Arbel, and A.~Gretton.
+\newblock Demystifying MMD GANs.
+\newblock In \emph{ICLR}, 2018.
+
+\bibitem{salimans2016is}
+T.~Salimans, I.~Goodfellow, W.~Zaremba, V.~Cheung, A.~Radford, and X.~Chen.
+\newblock Improved techniques for training GANs.
+\newblock In \emph{NeurIPS}, 2016.
+
+\end{thebibliography}
+
+\end{document}

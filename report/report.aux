@@ -1,0 +1,87 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{vahdat2020nvae}
+\citation{sysushape}
+\citation{vahdat2020nvae}
+\citation{goodfellow2014gan}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{1}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{1}{Related Work}{section.2}{}}
+\citation{vandenoord2016pixelcnn}
+\citation{dinh2017realnvp}
+\citation{kingma2018glow}
+\citation{kingma2014vae}
+\citation{kingma2016iaf}
+\citation{maaloe2019biva}
+\citation{ho2020ddpm}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Method}{2}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{2}{Method}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Variational Autoencoders}{2}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:elbo}{{1}{2}{Variational Autoencoders}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Hierarchical Latent Structure}{2}{subsection.3.2}\protected@file@percent }
+\newlabel{eq:hier}{{2}{2}{Hierarchical Latent Structure}{equation.2}{}}
+\citation{sysushape}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces NVAE architecture: a bottom-up encoder and a top-down decoder that share parameters for the prior. Adapted from~\cite  {vahdat2020nvae}.}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{3}{NVAE architecture: a bottom-up encoder and a top-down decoder that share parameters for the prior. Adapted from~\cite {vahdat2020nvae}}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Residual Cells}{3}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Stabilizing Training}{3}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{3}{section.4}\protected@file@percent }
+\newlabel{sec:setup}{{4}{3}{Experimental Setup}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces SYSU-Shape images used for training.}}{4}{table.caption.2}\protected@file@percent }
+\newlabel{tab:data}{{1}{4}{SYSU-Shape images used for training}{table.caption.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Training, validation, and test splits of SYSU-Shape images}}{5}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:train_test_split}{{2}{5}{Training, validation, and test splits of SYSU-Shape images}{figure.caption.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Implementation Details}{5}{subsection.4.2}\protected@file@percent }
+\citation{heusel2017fid}
+\citation{binkowski2018kid}
+\citation{salimans2016is}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Model and training configuration.}}{6}{table.caption.4}\protected@file@percent }
+\newlabel{tab:hparams}{{2}{6}{Model and training configuration}{table.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Evaluation Metrics}{6}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{6}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{6}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Quantitative Results}{6}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Unconditional generation on SYSU-Shape (all five categories). FID and KID: lower is better. IS: higher is better. KID is reported $\times 10^{3}$, mean $\pm $ std over subsets.}}{7}{table.caption.5}\protected@file@percent }
+\newlabel{tab:metrics}{{3}{7}{Unconditional generation on SYSU-Shape (all five categories). FID and KID: lower is better. IS: higher is better. KID is reported $\times 10^{3}$, mean $\pm $ std over subsets}{table.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Training curves: \textcolor {red}{[negative ELBO (or bits per dimension), reconstruction loss, and KL term]} over \textcolor {red}{[epochs/iterations]}.}}{7}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:curves}{{3}{7}{Training curves: \fillin {negative ELBO (or bits per dimension), reconstruction loss, and KL term} over \fillin {epochs/iterations}}{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Qualitative Results}{7}{subsection.5.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Unconditional NVAE samples on SYSU-Shape at $t=\textcolor {red}{[]}$. \textcolor {red}{[Random, not cherry-picked.]}}}{8}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:samples}{{4}{8}{Unconditional NVAE samples on SYSU-Shape at $t=\fillin {}$. \fillin {Random, not cherry-picked.}}{figure.caption.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Reconstructions. \textcolor {red}{[Optional, but useful for showing that the latent hierarchy captures the input.]}}}{8}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:recon}{{5}{8}{Reconstructions. \fillin {Optional, but useful for showing that the latent hierarchy captures the input.}}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Category Coverage and Diversity}{8}{subsection.5.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Category distribution of training images versus generated images (\textcolor {red}{[N]} samples).}}{8}{table.caption.9}\protected@file@percent }
+\newlabel{tab:coverage}{{4}{8}{Category distribution of training images versus generated images (\fillin {N} samples)}{table.caption.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Representative failure cases: \textcolor {red}{[e.g.\ blurry shapes, mixed categories, broken thin structures such as bicycle spokes.]}}}{9}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:failures}{{6}{9}{Representative failure cases: \fillin {e.g.\ blurry shapes, mixed categories, broken thin structures such as bicycle spokes.}}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion}{9}{section.6}\protected@file@percent }
+\newlabel{sec:discussion}{{6}{9}{Discussion}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Critique and Future Work}{9}{section.7}\protected@file@percent }
+\newlabel{sec:critique}{{7}{9}{Critique and Future Work}{section.7}{}}
+\bibcite{vahdat2020nvae}{1}
+\bibcite{sysushape}{2}
+\bibcite{kingma2014vae}{3}
+\bibcite{kingma2016iaf}{4}
+\bibcite{maaloe2019biva}{5}
+\bibcite{goodfellow2014gan}{6}
+\bibcite{vandenoord2016pixelcnn}{7}
+\bibcite{dinh2017realnvp}{8}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{10}{section.8}\protected@file@percent }
+\newlabel{sec:conclusion}{{8}{10}{Conclusion}{section.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Reproducibility}{10}{appendix.A}\protected@file@percent }
+\newlabel{app:repro}{{A}{10}{Reproducibility}{appendix.A}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {B}Team Contributions}{10}{appendix.B}\protected@file@percent }
+\bibcite{kingma2018glow}{9}
+\bibcite{ho2020ddpm}{10}
+\bibcite{heusel2017fid}{11}
+\bibcite{binkowski2018kid}{12}
+\bibcite{salimans2016is}{13}
+\gdef \@abspage@last{11}

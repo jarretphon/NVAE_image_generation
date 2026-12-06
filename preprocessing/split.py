@@ -97,3 +97,9 @@ def plot_split_counts(dataset, split_indices):
     ax.legend()
     fig.tight_layout()
     plt.show()
+
+
+images, split_counts = split_dataset(
+    "../sysu-shape-dataset-processed/edge/32x32", seed=42
+)
+plot_split_counts(images, split_counts)
