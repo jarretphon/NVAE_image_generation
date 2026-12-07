@@ -99,7 +99,9 @@ def plot_split_counts(dataset, split_indices):
     plt.show()
 
 
-images, split_counts = split_dataset(
-    "../sysu-shape-dataset-processed/edge/32x32", seed=42
-)
-plot_split_counts(images, split_counts)
+# Example usage; runs only when this file is executed directly.
+if __name__ == "__main__":
+    images, split_counts = split_dataset(
+        "../sysu-shape-dataset-processed/edge/32x32", seed=42
+    )
+    plot_split_counts(images, split_counts)

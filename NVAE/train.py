@@ -85,7 +85,8 @@ def main(args):
     checkpoint_file = os.path.join(args.save, "checkpoint.pt")
     if args.cont_training:
         logging.info("loading the model.")
-        checkpoint = torch.load(checkpoint_file, map_location="cpu")
+        # Checkpoints store the training args, so weights_only=False is required (PyTorch >= 2.6).
+        checkpoint = torch.load(checkpoint_file, map_location="cpu", weights_only=False)
         init_epoch = checkpoint["epoch"]
         model.load_state_dict(checkpoint["state_dict"])
         model = model.cuda()
@@ -95,6 +96,17 @@ def main(args):
         global_step = checkpoint["global_step"]
     else:
         global_step, init_epoch = 0, 0
+
+    # Also keep the checkpoint with the lowest validation NELBO. Validation uses
+    # the full KL weight at every epoch (see test()), so it is comparable across
+    # epochs. When resuming, continue from the stored best value.
+    best_file = os.path.join(args.save, "checkpoint_best.pt")
+    best_valid_nelbo = float("inf")
+    if args.cont_training and os.path.exists(best_file):
+        best_valid_nelbo = torch.load(best_file, map_location="cpu", weights_only=False)[
+            "valid_nelbo"
+        ]
+        logging.info("best valid nelbo so far %f", best_valid_nelbo)
 
     for epoch in range(init_epoch, args.epochs):
         # update lrs.
@@ -151,6 +163,30 @@ def main(args):
             writer.add_scalar("val/nelbo", valid_nelbo, epoch)
             writer.add_scalar("val/bpd_log_p", valid_neg_log_p * bpd_coeff, epoch)
             writer.add_scalar("val/bpd_elbo", valid_nelbo * bpd_coeff, epoch)
+
+            # Save the best model so far (lowest validation NELBO).
+            if args.global_rank == 0 and float(valid_nelbo) < best_valid_nelbo:
+                best_valid_nelbo = float(valid_nelbo)
+                torch.save(
+                    {
+                        "epoch": epoch + 1,
+                        "state_dict": model.state_dict(),
+                        "optimizer": cnn_optimizer.state_dict(),
+                        "global_step": global_step,
+                        "args": args,
+                        "arch_instance": arch_instance,
+                        "scheduler": cnn_scheduler.state_dict(),
+                        "grad_scalar": grad_scalar.state_dict(),
+                        "valid_nelbo": best_valid_nelbo,
+                    },
+                    best_file,
+                )
+                logging.info(
+                    "new best valid nelbo %f (bpd %f) at epoch %d: saved checkpoint_best.pt",
+                    best_valid_nelbo,
+                    best_valid_nelbo * bpd_coeff,
+                    epoch,
+                )
 
         save_freq = int(np.ceil(args.epochs / 100))
         if epoch % save_freq == 0 or epoch == (args.epochs - 1):
@@ -410,7 +446,8 @@ def test_vae_fid(model, args, total_fid_samples):
 def init_processes(rank, size, fn, args):
     """Initialize the distributed environment."""
     os.environ["MASTER_ADDR"] = args.master_address
-    os.environ["MASTER_PORT"] = "6020"
+    # Overridable so that several jobs can share a node (e.g. MASTER_PORT=6021).
+    os.environ["MASTER_PORT"] = os.environ.get("MASTER_PORT", "6020")
     torch.cuda.set_device(args.local_rank)
     dist.init_process_group(
         backend="nccl", init_method="env://", rank=rank, world_size=size

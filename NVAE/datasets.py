@@ -20,7 +20,16 @@ from scipy.io import loadmat
 from thirdparty.lsun import LSUN
 from torch.utils.data import Dataset, Subset
 
-from preprocessing import split
+# `preprocessing/` lives at the repository root, one level above NVAE/.
+# Add the root to the import path so train.py and evaluate.py can import it.
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from preprocessing import split  # noqa: E402
+
+# Fixed seed for the SYSU-Shape train/val/test split, independent of --seed,
+# so the held-out test images are identical across all scripts.
+SYSU_SPLIT_SEED = 42
 
 
 class StackedMNIST(dset.MNIST):
@@ -161,6 +170,7 @@ class OMNIGLOT(Dataset):
 
 def get_loaders_eval(dataset, args):
     """Get train and valid loaders for cifar10/tiny imagenet."""
+    loader_workers = 8  # NVAE default; the SYSU-Shape branch uses 0 (data held in memory)
 
     if dataset == "cifar10":
         num_classes = 10
@@ -288,11 +298,24 @@ def get_loaders_eval(dataset, args):
             root=args.data, name="ffhq", train=False, transform=valid_transform
         )
     elif dataset in {"sysu_32", "sysu_64", "sysu_128"}:
-        images, split_indices = split.split_dataset(args.data, seed=args.seed)
+        images, split_indices = split.split_dataset(args.data, seed=SYSU_SPLIT_SEED)
 
+        # --data must contain images at the resolution named by --dataset
+        # (e.g. sysu_64 -> .../constant/64x64).
+        expected = int(dataset.split("_")[-1])
+        actual = images[0][0].shape[-1]
+        if actual != expected:
+            raise ValueError(
+                f"--dataset {dataset} expects {expected}x{expected} images, but "
+                f"--data {args.data} contains {actual}x{actual} images"
+            )
+
+        # The dataset is small, so each split is held in memory and served without
+        # loader worker processes. Random horizontal flips for training only.
         num_classes = len(images.classes)
-        train_data = Subset(images, split_indices["train"])
-        valid_data = Subset(images, split_indices["val"])
+        train_data = InMemoryImages(images, split_indices["train"], hflip=True)
+        valid_data = InMemoryImages(images, split_indices["val"], hflip=False)
+        loader_workers = 0
     else:
         raise NotImplementedError
 
@@ -307,7 +330,7 @@ def get_loaders_eval(dataset, args):
         shuffle=(train_sampler is None),
         sampler=train_sampler,
         pin_memory=True,
-        num_workers=8,
+        num_workers=loader_workers,
         drop_last=True,
     )
 
@@ -317,7 +340,7 @@ def get_loaders_eval(dataset, args):
         shuffle=(valid_sampler is None),
         sampler=valid_sampler,
         pin_memory=True,
-        num_workers=1,
+        num_workers=min(1, loader_workers),
         drop_last=False,
     )
 
@@ -429,3 +452,25 @@ def _data_transforms_lsun(size):
     )
 
     return train_transform, valid_transform
+
+
+class InMemoryImages(Dataset):
+    """Images of one split held in memory as a single tensor (no worker processes needed).
+
+    Items are (image, label) like ImageFolder; optional random horizontal flip (p = 0.5).
+    """
+
+    def __init__(self, folder_dataset, indices, hflip=False):
+        items = [folder_dataset[i] for i in indices]
+        self.images = torch.stack([img for img, _ in items])
+        self.labels = torch.tensor([label for _, label in items])
+        self.hflip = hflip
+
+    def __len__(self):
+        return len(self.labels)
+
+    def __getitem__(self, i):
+        img = self.images[i]
+        if self.hflip and torch.rand(1).item() < 0.5:
+            img = img.flip(-1)
+        return img, self.labels[i]
