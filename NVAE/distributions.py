@@ -174,7 +174,8 @@ class DiscMixLogistic:
         return torch.logsumexp(log_probs, dim=1)                                      # B, H, W
 
     def sample(self, t=1.):
-        gumbel = -torch.log(- torch.log(torch.Tensor(self.logit_probs.size()).uniform_(1e-5, 1. - 1e-5).cuda()))  # B, M, H, W
+        uniform = torch.empty(self.logit_probs.size()).uniform_(1e-5, 1. - 1e-5).to(self.logit_probs.device)
+        gumbel = -torch.log(-torch.log(uniform))                                                # B, M, H, W
         sel = one_hot(torch.argmax(self.logit_probs / t + gumbel, 1), self.num_mix, dim=1)          # B, M, H, W
         sel = sel.unsqueeze(1)                                                                 # B, 1, M, H, W
 
@@ -185,7 +186,7 @@ class DiscMixLogistic:
 
         # cells from logistic & clip to interval
         # we don't actually round to the nearest 8bit value when sampling
-        u = torch.Tensor(means.size()).uniform_(1e-5, 1. - 1e-5).cuda()                        # B, 3, H, W
+        u = torch.empty(means.size()).uniform_(1e-5, 1. - 1e-5).to(means.device)               # B, 3, H, W
         x = means + torch.exp(log_scales) / t * (torch.log(u) - torch.log(1. - u))             # B, 3, H, W
 
         x0 = torch.clamp(x[:, 0, :, :], -1, 1.)                                                # B, H, W

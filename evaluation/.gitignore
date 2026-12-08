@@ -1,0 +1,16 @@
+__pycache__/
+results/references/
+results/runs/*/*/images/
+results/runs/*/.sampling-*/
+results/assets/
+
+# Local presentation and transfer material
+dashboard.py
+dashboard.html
+HANDOVER.md
+finish.py
+resume.sh
+results/*.log
+results/logs/
+results/recovery.json
+results/progress.json

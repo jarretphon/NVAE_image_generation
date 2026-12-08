@@ -16,7 +16,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{multirow}
+\usepackage{longtable}
 \usepackage{array}
 \usepackage{caption}
 \usepackage{subcaption}
@@ -56,7 +56,7 @@
   {\LARGE\bfseries Unconditional Image Generation on SYSU-Shape\\[4pt]
    with NVAE: A Deep Hierarchical Variational Autoencoder}\\[12pt]
   {\large Levi \fillin{Halebo} \quad Jarret Phon \quad
-          Darius \fillin{Deng} \quad Mehnaz Tasnim}\\[4pt]
+          Darius Deng \quad Mehnaz Tasnim}\\[4pt]
   {\normalsize \fillin{UVA computing IDs}}\\[6pt]
   Machine Learning in Image Analysis (MLIA), Fall 2026\\
   University of Virginia\\[4pt]
@@ -76,10 +76,10 @@ with a deep hierarchy of latent variables, carefully designed residual cells,
 and several techniques that keep training stable. In this project we train
 NVAE without labels on the combined airplane, bicycle, boat, car, and motorbike
 images of the SYSU-Shape dataset~\cite{sysushape} at
-\fillin{resolution}$\times$\fillin{resolution}. We evaluate the generated
+$32\times32$ and $64\times64$. We evaluate the generated
 images with FID, KID, and Inception Score, and we analyze whether the model
-covers all five categories or favors some of them. Our model reaches an FID of
-\fillin{X}, a KID of \fillin{X}, and an IS of \fillin{X}.
+covers all five categories or favors some of them. The crop-augmented three-scale model at $T=0.7$ reaches an FID of
+168.18, a KID of 0.07780, and an IS of 3.78.
 \fillin{One sentence on the main finding about diversity or category bias.}
 \end{abstract}
 
@@ -102,7 +102,7 @@ unconditional image generation task (Experiment A in the project
 description). Our contributions are:
 \begin{itemize}[leftmargin=*,itemsep=2pt]
   \item \fillin{We train NVAE on the combined five-category SYSU-Shape dataset on Rivanna.}
-  \item \fillin{We evaluate sample quality and diversity with FID, KID, and IS.}
+  \item We evaluate eight checkpoints at four temperatures with FID, KID, and IS using matched held-out reference images.
   \item \fillin{We measure category coverage of generated images with a pretrained classifier.}
   \item \fillin{We discuss limitations and possible extensions such as class conditioning.}
 \end{itemize}
@@ -290,9 +290,15 @@ Table~\ref{tab:hparams} summarizes the configuration.
 \end{table}
 
 \subsection{Evaluation Metrics}
-We generate \fillin{N} images and compare them with the \fillin{training or
-held-out} real images. All metrics use Inception-v3 features
-\fillin{via the library you used, e.g.\ torch-fidelity or clean-fid}.
+For each checkpoint and temperature we draw 1,000 unconditional RGB images.
+We compare them with the same 155 test image identities from the stratified
+seed-42 split, using the padding and resolution on which that checkpoint
+was trained. The crop-augmented checkpoint uses the ordinary edge-padded
+test images. A separate real-versus-real check compares 154 validation
+images with the 155 test images under each preprocessing setting.
+We use the TensorFlow-compatible Inception-v3 in \texttt{torch-fidelity}
+0.4.0. FID and KID use its 2,048-dimensional pooled features. IS uses the
+class predictions for the generated images.
 
 \textbf{Fréchet Inception Distance (FID)}~\cite{heusel2017fid} fits a
 Gaussian to the real features $(\mu_r,\Sigma_r)$ and to the generated features
@@ -316,41 +322,76 @@ confidently classified and diverse as a set:
 \end{equation}
 Higher is better.
 
-\textbf{Sampling temperature.} \fillin{NVAE samples are usually drawn with a
-reduced prior temperature $t<1$. State which $t$ you used, and whether
-batch-norm statistics were readjusted before sampling.}
+We compute KID over 100 subsets of 100 images per distribution and IS over
+10 splits, with metric seed 42. We report the standard deviation across the
+respective subsets or splits. With only 155 test images, FID is sensitive
+to finite-sample bias. We use KID as the primary distributional comparison
+and interpret small differences descriptively.
+
+\textbf{Sampling temperature.} We sample the latent prior at
+$t \in \{0.6, 0.7, 0.8, 1.0\}$. At each temperature we reload the
+best-validation checkpoint and readjust the decoder batch-normalization
+statistics on 500 batches of 16 prior draws (seed 42). We then freeze
+those statistics, reset the seed to 43, draw pixels from the decoder at
+its default temperature, and round to 8-bit RGB for scoring. The
+sampling protocol and image count are fixed across runs.
 
 %% ===================================================================
 \section{Results}
 \label{sec:results}
 
 \subsection{Quantitative Results}
-Table~\ref{tab:metrics} reports FID, KID, and IS for unconditional
-generation. \fillin{Optional: report several temperatures to show the
-quality versus diversity trade-off. The ``Real images'' row gives a
-reference IS for the dataset itself.}
+Table~\ref{tab:metrics} reports all checkpoint and temperature settings.
+Each row uses 1,000 generated samples and 155 matching test images.
+The KID spread is the standard deviation across subsets and the IS spread
+is the standard deviation across splits.
 
-\begin{table}[H]
-  \centering
-  \caption{Unconditional generation on SYSU-Shape (all five categories).
-  FID and KID: lower is better. IS: higher is better. KID is reported
-  $\times 10^{3}$, mean $\pm$ std over subsets.}
-  \label{tab:metrics}
-  \begin{tabular}{lccc}
-    \toprule
-    Setting & FID $\downarrow$ & KID ($\times10^3$) $\downarrow$ & IS $\uparrow$ \\
-    \midrule
-    NVAE, $t = \fillin{0.6}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
-    NVAE, $t = \fillin{0.8}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
-    NVAE, $t = \fillin{1.0}$ & \fillin{} & \fillin{} $\pm$ \fillin{} & \fillin{} $\pm$ \fillin{} \\
-    \midrule
-    Real images (reference) & -- & -- & \fillin{} $\pm$ \fillin{} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\begin{longtable}{lrrrrr}
+\caption{Unconditional generation. KID is multiplied by $10^3$.}\label{tab:metrics}\\
+\toprule
+Run & $T$ & $N$ & FID $\downarrow$ & KID $\downarrow$ & IS $\uparrow$ \\
+\midrule
+\endfirsthead
+\toprule
+Run & $T$ & $N$ & FID $\downarrow$ & KID $\downarrow$ & IS $\uparrow$ \\
+\midrule
+\endhead
+% Columns: run, temperature, generated N, FID, KID x 1000, IS.
+large\_edge\_aug & 0.6 & 1000 & 168.54 & $77.94 \pm 6.36$ & $3.78 \pm 0.24$ \\
+large\_edge\_aug & 0.7 & 1000 & 168.18 & $77.80 \pm 6.42$ & $3.78 \pm 0.29$ \\
+large\_edge\_aug & 0.8 & 1000 & 169.89 & $81.03 \pm 7.07$ & $3.78 \pm 0.22$ \\
+large\_edge\_aug & 1.0 & 1000 & 180.07 & $97.37 \pm 7.80$ & $3.63 \pm 0.28$ \\
+large\_edge & 0.6 & 1000 & 177.07 & $98.76 \pm 7.27$ & $3.86 \pm 0.27$ \\
+large\_edge & 0.7 & 1000 & 176.76 & $99.53 \pm 7.47$ & $3.74 \pm 0.26$ \\
+large\_edge & 0.8 & 1000 & 177.42 & $101.86 \pm 7.94$ & $3.79 \pm 0.28$ \\
+large\_edge & 1.0 & 1000 & 185.01 & $115.26 \pm 8.49$ & $3.68 \pm 0.17$ \\
+large & 0.6 & 1000 & 176.28 & $116.62 \pm 10.36$ & $2.25 \pm 0.19$ \\
+large & 0.7 & 1000 & 183.42 & $135.15 \pm 11.42$ & $2.08 \pm 0.14$ \\
+large & 0.8 & 1000 & 191.55 & $153.22 \pm 12.59$ & $1.95 \pm 0.14$ \\
+large & 1.0 & 1000 & 210.84 & $189.97 \pm 14.48$ & $1.80 \pm 0.07$ \\
+main & 0.6 & 1000 & 195.77 & $176.47 \pm 11.40$ & $1.82 \pm 0.07$ \\
+main & 0.7 & 1000 & 198.21 & $185.00 \pm 12.58$ & $1.75 \pm 0.08$ \\
+main & 0.8 & 1000 & 203.80 & $199.42 \pm 13.58$ & $1.68 \pm 0.05$ \\
+main & 1.0 & 1000 & 220.59 & $237.18 \pm 13.91$ & $1.59 \pm 0.07$ \\
+edge & 0.6 & 1000 & 196.26 & $139.19 \pm 7.15$ & $2.95 \pm 0.13$ \\
+edge & 0.7 & 1000 & 194.96 & $138.45 \pm 7.15$ & $2.94 \pm 0.14$ \\
+edge & 0.8 & 1000 & 196.83 & $143.16 \pm 7.11$ & $2.86 \pm 0.19$ \\
+edge & 1.0 & 1000 & 207.90 & $166.98 \pm 7.94$ & $2.77 \pm 0.14$ \\
+reflect & 0.6 & 1000 & 187.05 & $114.46 \pm 4.84$ & $2.92 \pm 0.23$ \\
+reflect & 0.7 & 1000 & 190.95 & $122.28 \pm 4.93$ & $2.87 \pm 0.29$ \\
+reflect & 0.8 & 1000 & 195.76 & $130.60 \pm 5.11$ & $2.80 \pm 0.29$ \\
+reflect & 1.0 & 1000 & 207.08 & $149.46 \pm 5.70$ & $2.71 \pm 0.15$ \\
+large\_reflect & 0.6 & 1000 & 174.53 & $86.92 \pm 6.12$ & $3.40 \pm 0.17$ \\
+large\_reflect & 0.7 & 1000 & 179.64 & $93.57 \pm 6.02$ & $3.31 \pm 0.21$ \\
+large\_reflect & 0.8 & 1000 & 185.96 & $102.78 \pm 6.09$ & $3.23 \pm 0.14$ \\
+large\_reflect & 1.0 & 1000 & 201.39 & $124.77 \pm 6.64$ & $3.14 \pm 0.21$ \\
+32 & 0.6 & 1000 & 115.72 & $47.72 \pm 5.34$ & $2.37 \pm 0.08$ \\
+32 & 0.7 & 1000 & 117.87 & $54.76 \pm 6.53$ & $2.23 \pm 0.11$ \\
+32 & 0.8 & 1000 & 121.60 & $63.02 \pm 7.61$ & $2.14 \pm 0.13$ \\
+32 & 1.0 & 1000 & 131.58 & $80.87 \pm 8.76$ & $2.03 \pm 0.17$ \\
 
-\fillin{Interpret the numbers. How do they compare with what you expected
-from the paper, given the smaller dataset and model?}
+\bottomrule
+\end{longtable}
 
 \begin{figure}[H]
   \centering
@@ -360,18 +401,62 @@ from the paper, given the smaller dataset and model?}
   \label{fig:curves}
 \end{figure}
 
+The matched crop comparison gives KID ($\times10^3$) of 98.76 versus 77.94 at $T=0.6$, 99.53 versus 77.80 at $T=0.7$, 101.86 versus 81.03 at $T=0.8$, 115.26 versus 97.37 at $T=1$ for the original and augmented checkpoints, respectively. These are descriptive differences from one trained checkpoint per condition and one sampling seed. The small test reference and subset variability limit fine rankings.
+
+\textbf{Effect of temperature and model capacity.} For the two edge-padded
+large checkpoints, $T=0.7$ gives the lowest observed FID and KID among the
+four temperatures tested. Increasing the temperature to 1.0 raises both
+distances. IS varies less consistently, so the three metrics should be
+interpreted together. At $T=0.7$, increasing capacity from the two-scale
+edge model to the three-scale edge model reduces FID from 194.96 to 176.76
+and KID ($\times10^3$) from 138.45 to 99.53. The corresponding comparison
+under constant padding also favors the larger model.
+
+\textbf{Reference checks and comparisons.} Real-versus-real checks use
+disjoint validation and test identities. For edge padding at $64\times64$,
+FID is 105.09 and KID ($\times10^3$) is $-0.26\pm1.10$.
+The small negative KID is possible for its unbiased estimator.
+The nonzero real-versus-real FID illustrates the effect of the small
+reference sets. Its value supplies context because this check uses 154
+real samples, while each generated set contains 1,000 images.
+Resolution and padding alter the reference distribution. We therefore
+interpret the 32-pixel and differently padded results within their own
+evaluation settings and emphasize comparisons sharing a reference set.
+All reported temperatures were evaluated on the test set. The lowest
+observed score is descriptive and would require separate validation-based
+selection and a fresh test evaluation to support an unbiased claim about
+a selected operating temperature.
+
+\textbf{Evaluation limitations.} Each condition uses one trained checkpoint
+and one sampling seed. The reported standard deviations describe KID
+subsets or IS splits. Additional training and sampling seeds would be
+needed to estimate the variability of the crop effect across repetitions.
+Inception predictions use ImageNet classes, so IS alone cannot establish
+coverage of the five SYSU categories. Category coverage and memorization
+are addressed by the separate analysis in Section~\ref{sec:coverage}.
+
 \subsection{Qualitative Results}
-Figure~\ref{fig:samples} shows \fillin{at least 10} randomly selected
-samples. \fillin{Say whether they were cherry-picked or random, and which
-temperature was used.}
+Figure~\ref{fig:samples} shows the first 20 generated draws from the
+crop-augmented large model at $T=0.7$, using the fixed sampling seed.
+Many objects have vehicle-like outlines, while their category identity is
+often ambiguous.
 
 \begin{figure}[H]
   \centering
   \figorbox{samples_grid.png}{0.9\textwidth}{3in}
-  \caption{Unconditional NVAE samples on SYSU-Shape at $t=\fillin{}$.
-  \fillin{Random, not cherry-picked.}}
+  \caption{First 20 draws from large\_edge\_aug at $T=0.7$.}
   \label{fig:samples}
 \end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{crop_comparison.png}
+  \caption{First ten draws from large\_edge (top two rows) and
+  large\_edge\_aug (bottom two rows) at $T=0.7$, using the same sampling
+  protocol and draw indices.}
+  \label{fig:crop-comparison}
+\end{figure}
+
 
 \begin{figure}[H]
   \centering
@@ -391,6 +476,7 @@ temperature was used.}
 \end{figure}
 
 \subsection{Category Coverage and Diversity}
+\label{sec:coverage}
 To check whether the model covers all five categories, we classify the
 generated images with \fillin{a pretrained classifier, e.g.\ ResNet-50 on
 ImageNet with class mapping, or a classifier we trained on SYSU-Shape with
@@ -452,8 +538,8 @@ and controllability.}
 \begin{itemize}[leftmargin=*,itemsep=2pt]
   \item \fillin{High memory and compute needs; what you had to scale down to fit on Rivanna.}
   \item \fillin{Sample quality still behind modern diffusion models and GANs.}
-  \item \fillin{Dependence on reduced temperature and batch-norm readjustment to get good samples.}
-  \item \fillin{Limits of our evaluation: small sample count, Inception features on non-ImageNet shapes.}
+  \item The reported samples use temperature-specific BN readjustment. Lower temperatures generally reduce FID and KID for these checkpoints.
+  \item Evaluation uses 1,000 generated images, 155 test references, one sampling seed, and ImageNet Inception features. Category-specific analysis is needed to assess SYSU category coverage.
 \end{itemize}
 
 \textbf{Future directions.} \fillin{Class conditioning, longer training or
@@ -469,16 +555,36 @@ larger models, higher resolution, comparison against a diffusion baseline.}
 
 \section{Reproducibility}
 \label{app:repro}
-Code: \fillin{repository link or submitted zip name}.
+Code: \url{https://github.com/jarretphon/NVAE_image_generation}. Evaluation instructions are in \texttt{evaluation/README.md}.
 
-\fillin{Steps to run the inference and testing pipeline, which you will demo
-in the oral exam:}
+The completed evaluation used Python 3.9, PyTorch 2.8.0, torchvision 0.23.0, and torch-fidelity 0.4.0. Sampling ran in float32 on Apple MPS and metric extraction ran on CPU. The evaluation dependencies are pinned separately from the training environment.
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item Environment: \fillin{Python and PyTorch versions; \texttt{pip install -r requirements.txt}}
+  \item Evaluation environment. Create a virtual environment, activate it, and install \texttt{evaluation/requirements.txt}.
   \item Data: \fillin{download script and expected folder layout}
   \item Training: \fillin{command}
-  \item Sampling: \fillin{command, checkpoint path, temperature}
-  \item Evaluation: \fillin{command for FID / KID / IS}
+  \item Sampling. From the repository root, run the following command with the selected checkpoint and a fresh output directory.
+\begin{verbatim}
+python evaluation/sample.py --checkpoint /path/to/checkpoint.pt \
+  --out /tmp/nvae-demo --temperature 0.7 --count 20 \
+  --seed 42 --bn-iters 500 --bn-batch-size 16
+\end{verbatim}
+The report scores use 1,000 images per setting. A 20-image demonstration
+illustrates inference and has a smaller sampling count.
+
+  \item Evaluation. Export the held-out reference images, then score the corresponding saved sample directory.
+\begin{verbatim}
+python evaluation/references.py \
+  --output evaluation/results/references
+python evaluation/metrics.py --samples /path/to/run \
+  --reference evaluation/results/references/edge/64x64/test \
+  --expected-count 1000 --device cpu \
+  --output /path/to/run/metrics.json
+\end{verbatim}
+Use the reference padding and resolution recorded in the checkpoint.
+The sweep command in the evaluation README selects the correct references
+for all eight checkpoints. Its defaults reproduce the reported sample
+counts, temperatures, seeds, and BN settings.
+
 \end{enumerate}
 
 \section{Team Contributions}
@@ -490,7 +596,7 @@ in the oral exam:}
     \midrule
     Jarret \fillin{} &  \\
     Mehnaz Tasnim    &  \\
-    Darius \fillin{} &  \\
+    Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, and evaluation reproducibility. \\
     Levi \fillin{}   \\
     \bottomrule
   \end{tabular}

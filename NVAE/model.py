@@ -591,8 +591,8 @@ class AutoEncoder(nn.Module):
         scale_ind = 0
         z0_size = [num_samples] + self.z0_size
         dist = Normal(
-            mu=torch.zeros(z0_size).cuda(),
-            log_sigma=torch.zeros(z0_size).cuda(),
+            mu=self.prior_ftr0.new_zeros(z0_size),
+            log_sigma=self.prior_ftr0.new_zeros(z0_size),
             temp=t,
         )
         z, _ = dist.sample()

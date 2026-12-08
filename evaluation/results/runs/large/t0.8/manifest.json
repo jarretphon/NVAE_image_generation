@@ -1,0 +1,17 @@
+{
+  "checkpoint": "sysu64_large_best.pt",
+  "checkpoint_sha256": "5e9ffe6ea94ea62eefb227f8aaaf01642794f16dfd231a9a34e775bfa7fc30f5",
+  "epoch": 281,
+  "resolution": 64,
+  "padding": "constant",
+  "temperature": 0.8,
+  "seed": 42,
+  "count": 1000,
+  "batch_size": 16,
+  "bn_iters": 500,
+  "bn_batch_size": 16,
+  "device": "mps",
+  "torch_version": "2.8.0",
+  "decoder": "random draw at decoder temperature 1.0",
+  "precision": "float32"
+}
