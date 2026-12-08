@@ -1,0 +1,43 @@
+{
+  "samples": {
+    "split": "val",
+    "split_seed": 42,
+    "padding": "edge",
+    "resolution": 64,
+    "count": 154,
+    "sklearn": "1.6.1",
+    "path": "evaluation/results/references/edge/64x64/val",
+    "sha256": "fbcd3ebcf863f5839080727027e07eb3f15a97ca95edf882182d63902a8b1855"
+  },
+  "reference": {
+    "split": "test",
+    "split_seed": 42,
+    "padding": "edge",
+    "resolution": 64,
+    "count": 155,
+    "sklearn": "1.6.1",
+    "path": "evaluation/results/references/edge/64x64/test",
+    "sha256": "ac91793f355aa29db27bdbdf7e98bb052f1f9b00e7c4dad51ad28d4a3a40b2c2"
+  },
+  "settings": {
+    "device": "cpu",
+    "seed": 42,
+    "isc_splits": 10,
+    "kid_subset_size": 100,
+    "kid_subsets": 100,
+    "batch_size": 32,
+    "threads": 4,
+    "feature_extractor": "inception-v3-compat",
+    "torch_fidelity": "0.4.0",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "weights_sha256": "6726825d0af5f729cebd5821db510b11b1cfad8faad88a03f1befd49fb9129b2"
+  },
+  "metrics": {
+    "inception_score_mean": 4.545938239131425,
+    "inception_score_std": 0.7896873045453006,
+    "frechet_inception_distance": 105.09331533464734,
+    "kernel_inception_distance_mean": -0.00026187896728515627,
+    "kernel_inception_distance_std": 0.0011031625284755725
+  }
+}

@@ -17,7 +17,6 @@ import torch
 import torch.distributed as dist
 import torch.nn as nn
 import torch.nn.functional as F
-from tensorboardX import SummaryWriter
 
 
 class AvgrageMeter(object):
@@ -135,6 +134,8 @@ class Writer(object):
     def __init__(self, rank, save):
         self.rank = rank
         if self.rank == 0:
+            from tensorboardX import SummaryWriter
+
             self.writer = SummaryWriter(log_dir=save, flush_secs=20)
 
     def add_scalar(self, *args, **kwargs):
@@ -331,8 +332,7 @@ def one_hot(indices, depth, dim):
     indices = indices.unsqueeze(dim)
     size = list(indices.size())
     size[dim] = depth
-    y_onehot = torch.zeros(size).cuda()
-    y_onehot.zero_()
+    y_onehot = torch.zeros(size, device=indices.device)
     y_onehot.scatter_(dim, indices, 1)
 
     return y_onehot

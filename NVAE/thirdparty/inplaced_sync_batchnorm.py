@@ -127,10 +127,6 @@ class SyncBatchNormSwish(_BatchNorm):
         self.ddp_gpu_size = gpu_size
 
     def forward(self, input):
-        # currently only GPU input is supported
-        if not input.is_cuda:
-            raise ValueError('SyncBatchNorm expected input tensor to be on GPU')
-
         self._check_input_dim(input)
 
         # exponential_average_factor is set to self.momentum
@@ -148,7 +144,7 @@ class SyncBatchNormSwish(_BatchNorm):
             else:  # use exponential moving average
                 exponential_average_factor = self.momentum
 
-        need_sync = self.training or not self.track_running_stats
+        need_sync = (self.training or not self.track_running_stats) and torch.distributed.is_initialized()
         if need_sync:
             process_group = torch.distributed.group.WORLD
             if self.process_group:
@@ -164,6 +160,8 @@ class SyncBatchNormSwish(_BatchNorm):
                 exponential_average_factor, self.eps)
             return swish.apply(out)
         else:
+            if not input.is_cuda:
+                raise ValueError('Distributed SyncBatchNorm expected input tensor to be on GPU')
             # av: I only use it in this setting.
             if not self.ddp_gpu_size and False:
                 raise AttributeError('SyncBatchNorm is only supported within torch.nn.parallel.DistributedDataParallel')

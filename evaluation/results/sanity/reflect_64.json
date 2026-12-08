@@ -1,0 +1,43 @@
+{
+  "samples": {
+    "split": "val",
+    "split_seed": 42,
+    "padding": "reflect",
+    "resolution": 64,
+    "count": 154,
+    "sklearn": "1.6.1",
+    "path": "/Users/darius/Desktop/Workspace/SEP/CS4501/NVAE_image_generation/evaluation/results/references/reflect/64x64/val",
+    "sha256": "8a53f841f929ea950ad7bc92743cbc6ec5710f96946cf8535cbb8b0d7a43c6c6"
+  },
+  "reference": {
+    "split": "test",
+    "split_seed": 42,
+    "padding": "reflect",
+    "resolution": 64,
+    "count": 155,
+    "sklearn": "1.6.1",
+    "path": "/Users/darius/Desktop/Workspace/SEP/CS4501/NVAE_image_generation/evaluation/results/references/reflect/64x64/test",
+    "sha256": "d985835fbb6e1e9072b051428067f447003d9880a438beed6b67e2af44afa2a9"
+  },
+  "settings": {
+    "device": "cpu",
+    "seed": 42,
+    "isc_splits": 10,
+    "kid_subset_size": 100,
+    "kid_subsets": 100,
+    "batch_size": 32,
+    "threads": 4,
+    "feature_extractor": "inception-v3-compat",
+    "torch_fidelity": "0.4.0",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "weights_sha256": "6726825d0af5f729cebd5821db510b11b1cfad8faad88a03f1befd49fb9129b2"
+  },
+  "metrics": {
+    "inception_score_mean": 4.457978894000149,
+    "inception_score_std": 0.3644833033657057,
+    "frechet_inception_distance": 107.91797007325815,
+    "kernel_inception_distance_mean": -0.0006300520896911621,
+    "kernel_inception_distance_std": 0.0006817152196663293
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "samples": {
+    "checkpoint": "sysu64_large_best.pt",
+    "checkpoint_sha256": "5e9ffe6ea94ea62eefb227f8aaaf01642794f16dfd231a9a34e775bfa7fc30f5",
+    "epoch": 281,
+    "resolution": 64,
+    "padding": "constant",
+    "temperature": 1.0,
+    "seed": 42,
+    "count": 1000,
+    "batch_size": 16,
+    "bn_iters": 500,
+    "bn_batch_size": 16,
+    "device": "mps",
+    "torch_version": "2.8.0",
+    "decoder": "random draw at decoder temperature 1.0",
+    "precision": "float32",
+    "path": "evaluation/results/runs/large/t1.0/images",
+    "sha256": "e2f7a9e79adee90c12ec21d3bd7993c13f64e7a36ccef0a4ca803cf5dd691956"
+  },
+  "reference": {
+    "split": "test",
+    "split_seed": 42,
+    "padding": "constant",
+    "resolution": 64,
+    "count": 155,
+    "sklearn": "1.6.1",
+    "path": "evaluation/results/references/constant/64x64/test",
+    "sha256": "478bd7798a78699dc64d8fc15836a942284a11edf54c6ca197a6126e2c3cf254"
+  },
+  "settings": {
+    "device": "cpu",
+    "seed": 42,
+    "isc_splits": 10,
+    "kid_subset_size": 100,
+    "kid_subsets": 100,
+    "batch_size": 32,
+    "threads": 4,
+    "feature_extractor": "inception-v3-compat",
+    "torch_fidelity": "0.4.0",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "weights_sha256": "6726825d0af5f729cebd5821db510b11b1cfad8faad88a03f1befd49fb9129b2"
+  },
+  "metrics": {
+    "inception_score_mean": 1.804967825172956,
+    "inception_score_std": 0.06815828766073175,
+    "frechet_inception_distance": 210.84299106645338,
+    "kernel_inception_distance_mean": 0.18996533393859863,
+    "kernel_inception_distance_std": 0.014478291024563389
+  }
+}

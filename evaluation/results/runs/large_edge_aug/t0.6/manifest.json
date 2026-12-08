@@ -1,0 +1,17 @@
+{
+  "checkpoint": "sysu64_large_edge_aug_best.pt",
+  "checkpoint_sha256": "cb4cf79c274b28cb0ff87572aabef38f54d59fbcffdf35828d4925928d081c34",
+  "epoch": 1000,
+  "resolution": 64,
+  "padding": "edge",
+  "temperature": 0.6,
+  "seed": 42,
+  "count": 1000,
+  "batch_size": 16,
+  "bn_iters": 500,
+  "bn_batch_size": 16,
+  "device": "mps",
+  "torch_version": "2.8.0",
+  "decoder": "random draw at decoder temperature 1.0",
+  "precision": "float32"
+}

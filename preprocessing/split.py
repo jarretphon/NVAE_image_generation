@@ -1,4 +1,3 @@
-import matplotlib.pyplot as plt
 import torch
 from sklearn.model_selection import train_test_split
 from torchvision.datasets import ImageFolder
@@ -45,6 +44,8 @@ def split_dataset(root, seed):
 
 
 def plot_split_counts(dataset, split_indices):
+    import matplotlib.pyplot as plt
+
     # Count the number of images in each category for each split
     counts = {}
     for split, indices in split_indices.items():
