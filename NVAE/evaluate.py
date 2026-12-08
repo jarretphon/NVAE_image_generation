@@ -41,7 +41,8 @@ def main(eval_args):
     # load a checkpoint
     logging.info('loading the model at:')
     logging.info(eval_args.checkpoint)
-    checkpoint = torch.load(eval_args.checkpoint, map_location='cpu')
+    # Checkpoints store the training args, so weights_only=False is required (PyTorch >= 2.6).
+    checkpoint = torch.load(eval_args.checkpoint, map_location='cpu', weights_only=False)
     args = checkpoint['args']
 
     if not hasattr(args, 'ada_groups'):
