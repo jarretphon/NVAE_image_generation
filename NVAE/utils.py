@@ -57,8 +57,9 @@ class DummyDDP(nn.Module):
 
 
 def count_parameters_in_M(model):
+    # Built-in sum: np.sum() over a generator raises TypeError in NumPy 2.x.
     return (
-        np.sum(
+        sum(
             np.prod(v.size())
             for name, v in model.named_parameters()
             if "auxiliary" not in name
