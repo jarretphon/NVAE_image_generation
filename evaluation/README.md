@@ -57,3 +57,41 @@ Those grids can therefore differ from the images scored here.
 
 The reported run used float32 on Apple MPS for sampling and CPU for metrics.
 CUDA sampling should be checked on the target machine before the oral demo.
+
+## Rivanna verification
+
+The completed report results used Apple MPS for sampling and CPU for scoring.
+The CUDA sampling/scoring path still needs an end-to-end run on Rivanna.
+The Slurm script below is prepared for that check. It uses the team's existing
+mlia account and GPU partitions from training/sample_run.slurm. Confirm those
+settings with the team if your account has different allocation access.
+
+The shared repository is
+/standard/mlia/MLIA-NVAE-2026/NVAE_image_generation.
+The eight checkpoint files are in
+/standard/mlia/MLIA-NVAE-2026/checkpoints/.
+Build the evaluation environment in the shared team folder so teammates and
+graders can use the same installation. The setup script creates Python 3.11
+at /standard/mlia/MLIA-NVAE-2026/envs/nvae-eval and downloads verified Inception
+weights into the shared assets folder.
+
+On the login node, from the shared repository, run—
+
+```sh
+cd /standard/mlia/MLIA-NVAE-2026/NVAE_image_generation
+bash evaluation/setup_rivanna.sh
+sbatch evaluation/rivanna.slurm
+```
+
+These commands are prepared for the shared layout. Record the successful job
+ID and output location here after the verification run completes.
+The job defaults to the augmented checkpoint at T=0.7. TEAM_ROOT, CHECKPOINT,
+PYTHON, WEIGHTS and RESULTS can be overridden through exported environment
+variables when necessary.
+
+Each job uses its own directory under evaluation/rivanna-results/ and saves
+source file checksums, environment, log, 1,000 PNGs, manifest and metric JSON.
+Successful completion requires the final “Completed CUDA sampling and
+FID/KID/IS” log line and run/metrics.json. Verify both before claiming
+Rivanna execution has passed. CUDA and MPS draws can differ even with the
+same seed, so a CUDA run supplies platform-validation results of its own.
