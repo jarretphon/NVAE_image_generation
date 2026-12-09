@@ -1,0 +1,30 @@
+{
+  "verification_date": "2026-12-09",
+  "job_id": 24212683,
+  "state": "COMPLETED",
+  "exit_code": "0:0",
+  "elapsed_seconds": 169,
+  "gpu": "NVIDIA GeForce RTX 2080 Ti",
+  "shared_results": "/standard/mlia/MLIA-NVAE-2026/NVAE_image_generation/evaluation/rivanna-results/24212683",
+  "shared_environment": "/standard/mlia/MLIA-NVAE-2026/envs/nvae-eval",
+  "checkpoint": "sysu64_large_edge_aug_best.pt",
+  "checkpoint_sha256": "cb4cf79c274b28cb0ff87572aabef38f54d59fbcffdf35828d4925928d081c34",
+  "sample_count": 1000,
+  "reference_count": 155,
+  "temperature": 0.7,
+  "bn_iters": 500,
+  "bn_batch_size": 16,
+  "sampling_device": "cuda",
+  "metric_device": "cuda",
+  "python": "3.11.18",
+  "torch": "2.8.0+cu126",
+  "metrics": {
+    "inception_score_mean": 3.893833645416205,
+    "inception_score_std": 0.27776256803782146,
+    "frechet_inception_distance": 168.02447066470538,
+    "kernel_inception_distance_mean": 0.07291659832000733,
+    "kernel_inception_distance_std": 0.005573332630961871
+  },
+  "source_commit": "eabcdcc769108857d4848defb247dcc3311bf1b0",
+  "remote_metrics_sha256": "2eb1760dbd08c2961383572861ebe684a2fdbe7198d8775482adba5e2aa7b17d"
+}

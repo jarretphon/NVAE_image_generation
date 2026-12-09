@@ -33,4 +33,10 @@ if hashlib.sha256(target.read_bytes()).hexdigest() != expected:
 print("Verified shared weights", target)
 PY
 "$PYTHON" -m pip check
+# Conda package modes can mask the team's inherited named-user ACL entries.
+# Restore read/execute access through that existing ACL for shared execution.
+chmod -R g+rX "$ENV_PREFIX"
+# The parent-folder owner may be absent from its own default named-user ACL.
+TEAM_OWNER="$(stat -c '%U' "$TEAM_ROOT")"
+setfacl -Rn -m "u:$TEAM_OWNER:rX" "$ENV_PREFIX" "$TEAM_ROOT/assets"
 echo "Shared evaluation environment ready at $ENV_PREFIX"

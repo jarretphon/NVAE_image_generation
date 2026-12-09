@@ -20,7 +20,7 @@ cd "$SLURM_SUBMIT_DIR"
 CHECKPOINT="$(realpath "$CHECKPOINT")"
 RESULTS="${RESULTS:-$SLURM_SUBMIT_DIR/evaluation/rivanna-results/$SLURM_JOB_ID}"
 mkdir -p "$RESULTS"
-exec > >(tee -a "$RESULTS/job.log") 2>&1
+exec > "$RESULTS/job.log" 2>&1
 
 "$PYTHON" - <<'PY'
 import sys
@@ -51,4 +51,8 @@ nvidia-smi
     --output "$RESULTS/run/metrics.json" --expected-count 1000 \
     --device cuda --batch-size 32 --threads 4 --seed 42 \
     --kid-subsets 100 --kid-subset-size 100 --weights "$WEIGHTS"
+# Temporary-file modes can mask the team's inherited named-user access.
+chmod -R g+rX "$RESULTS"
+TEAM_OWNER="$(stat -c '%U' "$TEAM_ROOT")"
+setfacl -Rn -m "u:$TEAM_OWNER:rX" "$RESULTS"
 echo "Completed CUDA sampling and FID/KID/IS. Results saved in $RESULTS"
