@@ -1,6 +1,21 @@
 # Evaluating the SYSU-Shape checkpoints
 
-The sweep loads the team's best validation checkpoints, recalibrates batch normalization at each latent temperature, saves individual PNG draws and compares them with the matching 155 test images. All commands below run from the repository root. Use Python 3.9–3.12 and the evaluation-specific requirements. Training has a separate environment.
+The sweep loads the team's best validation checkpoints, recalibrates batch normalization at each latent temperature, saves individual PNG draws and compares them with the matching 155 test images. All commands below run from the repository root.
+
+## Rivanna quick start
+
+The shared evaluation environment and all eight checkpoints are already installed. Submit the verified GPU pipeline from the login node.
+
+```sh
+cd /standard/mlia/MLIA-NVAE-2026/NVAE_image_generation
+sbatch evaluation/rivanna.slurm
+```
+
+This generates and scores 1,000 images for large_edge_aug at T=0.7. Each job saves separate outputs. See [Rivanna verification](#rivanna-verification) below for the completed run, paths and inspection commands.
+
+## Local setup and full sweep
+
+Use Python 3.9–3.12 and the evaluation-specific requirements. Training has a separate environment.
 
 ```sh
 python3 -m venv .venv-eval
@@ -29,6 +44,8 @@ python evaluation/metrics.py --samples "$ref/val" --reference "$ref/test" \
 python evaluation/summarize.py --runs evaluation/results/runs \
     --output evaluation/results/summary
 ```
+
+To refresh the generated report table and figures, run `python evaluation/update_report.py` with `pdflatex` installed. It preserves authored text and rebuilds the report PDF.
 
 Metric JSONs live alongside each run's sampling manifest. They record reference and generated image digests and the metric protocol. KID in JSON and CSV is unscaled. The report multiplies KID by 1,000 for readability. KID variability is the standard deviation across 100 subsets of size 100, and IS variability is the standard deviation across 10 splits. The summary grid uses the first 20 draws at T=0.7. The crop-comparison grid uses the first 10 draws from each matched model at that temperature.
 
@@ -73,20 +90,21 @@ The shared repository is
 /standard/mlia/MLIA-NVAE-2026/NVAE_image_generation.
 The eight checkpoint files are in
 /standard/mlia/MLIA-NVAE-2026/checkpoints/.
-Build the evaluation environment in the shared team folder so teammates and
-graders can use the same installation. The setup script creates Python 3.11
+The ready evaluation environment is in the shared team folder so teammates and
+graders can use the same installation. For rebuilding, the setup script creates Python 3.11
 at /standard/mlia/MLIA-NVAE-2026/envs/nvae-eval and downloads verified Inception
 weights into the shared assets folder.
 
-On the login node, from the shared repository, run—
+Only if the shared environment needs rebuilding, run the following on the login node
+with write access to the environment and assets directories. Normal evaluation
+uses the quick-start submission above.
 
 ```sh
 cd /standard/mlia/MLIA-NVAE-2026/NVAE_image_generation
 bash evaluation/setup_rivanna.sh
-sbatch evaluation/rivanna.slurm
 ```
 
-These commands reproduce the shared layout used for the verification.
+This setup reproduces the shared layout used for the verification.
 The setup script restores read/execute access through the existing shared ACL
 and gives the team-folder owner read/execute access to the new environment.
 Setup can take several minutes. Run it on the login node before submitting

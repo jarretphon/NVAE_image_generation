@@ -50,7 +50,7 @@
    with NVAE: A Deep Hierarchical Variational Autoencoder}\\[12pt]
   %% CHECK: the group slides spell Levi's surname "Helebo"; the old template had "Halebo".
   {\large Mehnaz Tasnim \quad Levi Helebo \quad Jarret Phon \quad Darius Deng}\\[4pt]
-  {\normalsize \fillin{UVA computing IDs}}\\[6pt]
+  {\normalsize Darius Deng (\texttt{tdc3nu}) \quad \fillin{other members\textquotesingle{} computing IDs}}\\[6pt]
   Machine Learning in Image Analysis (MLIA), Fall 2026\\
   University of Virginia\\[4pt]
   December 10, 2026
@@ -601,7 +601,6 @@ large\_reflect & 1.0 & 1000 & 201.39 & $124.77 \pm 6.64$ & $3.14 \pm 0.21$ \\
 32 & 0.7 & 1000 & 117.87 & $54.76 \pm 6.53$ & $2.23 \pm 0.11$ \\
 32 & 0.8 & 1000 & 121.60 & $63.02 \pm 7.61$ & $2.14 \pm 0.13$ \\
 32 & 1.0 & 1000 & 131.58 & $80.87 \pm 8.76$ & $2.03 \pm 0.17$ \\
-
 \bottomrule
 \end{longtable}
 
@@ -759,8 +758,30 @@ scripts and instructions are in \texttt{training/}. Evaluation instructions are 
 
 The completed evaluation used Python 3.9, PyTorch 2.8.0, torchvision 0.23.0, and torch-fidelity 0.4.0. Sampling ran in float32 on Apple MPS and metric extraction ran on CPU. The evaluation dependencies are pinned separately from the training environment.
 
+A separate CUDA verification passed on Rivanna on December 9, 2026.
+Job 24212683 completed with exit code 0:0 on an NVIDIA GeForce RTX 2080 Ti
+in 2 minutes 49 seconds. It sampled 1,000 images from
+\texttt{large\_edge\_aug} at $T=0.7$ after 500 BN updates of 16 draws,
+then scored against the same 155 test images. Python 3.11.18 and
+PyTorch 2.8.0+cu126 were used for CUDA sampling and scoring.
+The new CUDA draws gave FID 168.02447, raw KID
+$0.07291660\pm0.00557333$, and IS $3.89383\pm0.27776$.
+The main results table retains the original MPS/CPU sweep.
+
+The shared evaluation environment and checkpoints are already installed.
+From the shared repository, submit the verified pipeline with
+\begin{verbatim}
+cd /standard/mlia/MLIA-NVAE-2026/NVAE_image_generation
+sbatch evaluation/rivanna.slurm
+\end{verbatim}
+{\raggedright The completed outputs are under
+\path{evaluation/rivanna-results/24212683/} in that repository.
+The compact record is \path{evaluation/results/rivanna_verification.json}.
+The evaluation README documents optional environment setup, all input
+paths, and commands to inspect the job and metrics.\par}
+
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item \textbf{Environment:} Python 3.11, PyTorch 2.14.1 (CUDA 12.6 build),
+  \item \textbf{Training environment:} Python 3.11, PyTorch 2.14.1 (CUDA 12.6 build),
         NumPy 2.4.6. On Rivanna, \texttt{bash training/setup\_env.sh}
         creates the conda environment \texttt{nvae}.
   \item \textbf{Data:} \fillin{To be written by Jarret.}
@@ -771,7 +792,7 @@ The completed evaluation used Python 3.9, PyTorch 2.8.0, torchvision 0.23.0, and
 \begin{verbatim}
 EXTRA=--cont_training sbatch training/train64.slurm
 \end{verbatim}
-  \item Evaluation environment. Create a virtual environment, activate it, and install \texttt{evaluation/requirements.txt}.
+  \item Evaluation environment. Create a virtual environment, activate it, and install \path{evaluation/requirements.txt}.
   \item Sampling. From the repository root, run the following command with the selected checkpoint and a fresh output directory.
 \begin{verbatim}
 python evaluation/sample.py --checkpoint /path/to/checkpoint.pt \
@@ -810,7 +831,7 @@ counts, temperatures, seeds, and BN settings.
                     runs, BN-readjusted sample grids, nearest-neighbor check.
                     Configuration, training, and qualitative results
                     sections. \\
-    Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, and evaluation reproducibility. \\
+    Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, shared Rivanna environment setup, CUDA verification, and evaluation reproducibility. \\
     Levi Helebo   & \fillin{To be written by Levi.} \\
     \bottomrule
   \end{tabular}
