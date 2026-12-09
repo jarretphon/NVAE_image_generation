@@ -1,3 +1,5 @@
+For the verified Rivanna sampling and metric pipeline, shared environment and checkpoints, see [evaluation instructions](evaluation/README.md#rivanna-quick-start).
+
 # Live demo (oral exam)
 
 One command that loads a trained NVAE checkpoint, draws new samples, labels them with a
