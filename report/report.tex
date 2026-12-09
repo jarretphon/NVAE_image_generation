@@ -220,11 +220,11 @@ trained for 92 hours on eight 16-GB V100 GPUs \cite{vahdat2020nvae}. We have
     Setting & Main ($64\times64$) & Large ($64\times64$) & $32\times32$ \\
     \midrule
     Latent scales $\times$ groups per scale & $2\times5$ & $3\times4$ & $2\times5$ \\
-    Latent grid sizes            & $16^2, 32^2$ & $8^2, 16^2, 32^2$ & \fillin{} \\
-    Parameters                   & 4.25\,M & 13.51\,M & 4.25\,M \\
+    Latent grid sizes            & $16^2, 32^2$ & $8^2, 16^2, 32^2$ & $8^2, 16^2$ \\
+    Parameters                   & 4.25\,M & 13.51\,M & 4.23\,M \\
     GPU (Rivanna)                & RTX 2080 Ti & RTX 3090$^\ddagger$ & RTX 3090$^\ddagger$ \\
     Training time                & 3\,h\,17\,min & 3\,h\,33\,min$^\dagger$ & 3\,h\,27\,min$^\dagger$ \\
-    Peak GPU memory              & 4,803\,MiB & \fillin{} & 1,920\,MiB \\
+    Peak GPU memory              & 4,803\,MiB & 5,233\,MiB$^\S$ & 1,940\,MiB$^\S$ \\
     \midrule
     Latent channels per group    & \multicolumn{3}{c}{20} \\
     Initial channels (enc / dec) & \multicolumn{3}{c}{32 / 32} \\
@@ -243,7 +243,9 @@ trained for 92 hours on eight 16-GB V100 GPUs \cite{vahdat2020nvae}. We have
   \smallskip
   {\footnotesize $^\dagger$ Total of two segments: the run crashed on a
   shared node and was resumed from its last checkpoint.
-  $^\ddagger$ First segment; the GPU of the resumed segment was not recorded.}
+  $^\ddagger$ First segment; the GPU of the resumed segment was not recorded.
+  $^\S$ Higher of the two segments (large: 5,178 and 5,233\,MiB;
+  $32\times32$: 1,920 and 1,940\,MiB).}
 \end{table}
 
 The paper sets $\lambda$ to $10^{-2}$ or $10^{-1}$ and uses $10^{-1}$ only
@@ -386,7 +388,7 @@ curve has no bump.
     Large $64^2$, $3\times4$ & reflect  & 13.5\,M & 400 & 3.673 & 4.143 / 4.087 \\
     Large + crops & edge & 13.5\,M & 999 & 2.752 & 2.752 / 2.719 \\
     \midrule
-    $32^2$, $2\times5$       & constant & 4.25\,M & 380 & 2.973 & 3.166 / 3.067 \\
+    $32^2$, $2\times5$       & constant & 4.23\,M & 380 & 2.973 & 3.166 / 3.067 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -407,7 +409,7 @@ overfit in the same way: their validation scores rise from 2.878 (epoch 680)
 to 2.920 and from 3.673 (epoch 400) to 4.143 by epoch 999. Saving the
 best-validation checkpoint means these later epochs do not affect the models
 we sample from. One possible explanation, which we did not test, is that the
-same 4.25\,M-parameter network has much more spare capacity relative to a
+nearly the same network (4.23\,M parameters) has much more spare capacity relative to a
 $32\times32$ image, which has 4 times fewer pixel values, and the 13.5\,M
 model has three times the capacity of the main model on the same data.
 
