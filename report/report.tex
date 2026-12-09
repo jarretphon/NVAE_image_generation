@@ -1,14 +1,12 @@
 %% ===================================================================
-%% MLIA Final Project Report Template
+%% MLIA Final Project Report: DRAFT (Dec 8)
 %% NVAE: A Deep Hierarchical Variational Autoencoder on SYSU-Shape
 %%
-%% How to use:
-%%   * Everything in RED brackets (\fillin{...}) is a placeholder.
-%%     Search for "\fillin" to find every spot that still needs work.
-%%   * Put images in a folder called figures/ next to this file.
-%%     Until an image exists, a gray placeholder box is drawn instead,
-%%     so the file always compiles.
-%%   * Compile with pdflatex (works on Overleaf as is).
+%% Every number in this draft comes from our training logs, the job
+%% outputs on Rivanna, or the NVAE paper (arXiv 2007.03898v3).
+%% Anything still unknown is a red \fillin{...}: search for "\fillin".
+%% Comments starting with "%% SOURCE:" say where a fact came from.
+%% Figures are in figures/ next to this file.
 %% ===================================================================
 \documentclass[11pt]{article}
 
@@ -16,11 +14,12 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{longtable}
+\usepackage{multirow}
 \usepackage{array}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{float}
+\usepackage{longtable}
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{url}
@@ -31,17 +30,12 @@
 \setlength{\parskip}{6pt}
 
 %% ---------- Helper macros ----------
-% Red placeholder text. Delete or replace before submitting.
 \newcommand{\fillin}[1]{\textcolor{red}{[#1]}}
-
-% Figure that falls back to a gray box if the image file is missing.
-% Usage: \figorbox{filename.png}{width}{box height}
 \newcommand{\figorbox}[3]{%
   \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{%
     \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\small\color{gray}%
       Placeholder: \texttt{figures/\detokenize{#1}}}}}}
 
-% Math shortcuts
 \newcommand{\vz}{\mathbf{z}}
 \newcommand{\vx}{\mathbf{x}}
 \newcommand{\KL}{\mathrm{KL}}
@@ -51,12 +45,11 @@
 %% ===================================================================
 \begin{document}
 
-%% ---------- Title block ----------
 \begin{center}
   {\LARGE\bfseries Unconditional Image Generation on SYSU-Shape\\[4pt]
    with NVAE: A Deep Hierarchical Variational Autoencoder}\\[12pt]
-  {\large Levi \fillin{Halebo} \quad Jarret Phon \quad
-          Darius Deng \quad Mehnaz Tasnim}\\[4pt]
+  %% CHECK: the group slides spell Levi's surname "Helebo"; the old template had "Halebo".
+  {\large Mehnaz Tasnim \quad Levi Helebo \quad Jarret Phon \quad Darius Deng}\\[4pt]
   {\normalsize \fillin{UVA computing IDs}}\\[6pt]
   Machine Learning in Image Analysis (MLIA), Fall 2026\\
   University of Virginia\\[4pt]
@@ -69,18 +62,23 @@
 %% ---------- Abstract ----------
 \begin{abstract}
 \noindent
-\fillin{4 to 6 sentences.} Variational autoencoders (VAEs) train stably and
-sample quickly, but they have historically produced blurrier images than GANs
-and autoregressive models. NVAE~\cite{vahdat2020nvae} closes much of this gap
-with a deep hierarchy of latent variables, carefully designed residual cells,
-and several techniques that keep training stable. In this project we train
-NVAE without labels on the combined airplane, bicycle, boat, car, and motorbike
-images of the SYSU-Shape dataset~\cite{sysushape} at
-$32\times32$ and $64\times64$. We evaluate the generated
-images with FID, KID, and Inception Score, and we analyze whether the model
-covers all five categories or favors some of them. The crop-augmented three-scale model at $T=0.7$ reaches an FID of
-168.18, a KID of 0.07780, and an IS of 3.78.
-\fillin{One sentence on the main finding about diversity or category bias.}
+Variational autoencoders (VAEs) sample quickly and come with an encoder, but
+before NVAE they were outperformed in likelihood by normalizing flows and
+autoregressive models. NVAE~\cite{vahdat2020nvae}
+narrows this gap with a deep hierarchy of latent variables, residual cells
+designed for VAEs, and two techniques that keep training stable. We train
+scaled-down NVAE models from the official code, without labels, on the
+1,541 airplane, bicycle, boat, car, and motorbike images of the SYSU-Shape
+dataset~\cite{sysushape}, at $64\times64$ and $32\times32$, and we compare
+two model sizes and three padding styles. Our main $64\times64$ model
+(4.25\,M parameters, one GPU, 3\,h\,17\,min) reaches 2.462 bits/dim on
+held-out validation images and does not overfit, while the $32\times32$ model and the
+larger 13.5\,M-parameter models overfit unless we add mild random crops.
+Samples capture the dataset's layout, colors, and vehicle-like parts, but
+objects are mostly hybrids of several categories rather than clearly
+recognizable instances; re-estimating batch-norm statistics before sampling
+is essential. The crop-augmented three-scale model at $T=0.7$ reaches an FID of
+168.18, a KID of 0.07780, and an IS of 3.78. \fillin{To be written by Levi.}
 \end{abstract}
 
 %% ===================================================================
@@ -88,117 +86,49 @@ covers all five categories or favors some of them. The crop-augmented three-scal
 \label{sec:intro}
 
 \textbf{Problem.} Generative modeling asks a model to learn the distribution
-$p(\vx)$ of a set of images and then draw new samples from it.
-\fillin{Why this matters for image analysis: data augmentation, representation
-learning, anomaly detection, and so on.}
+$p(\vx)$ of a set of images and then draw new samples from it. A good
+generative model of images is useful for image analysis well beyond making
+pictures: the NVAE authors list content generation, data augmentation,
+semi-supervised learning, and representation learning as applications
+\cite{vahdat2020nvae}. A likelihood-based model such as a VAE can also score
+how probable a new image is, which can help flag unusual inputs.
 
-\textbf{Challenge.} \fillin{VAEs are stable and fast to sample but produce
-blurry samples, and their likelihoods trailed autoregressive and flow models.
-Making VAEs deeper should help, but deep hierarchical VAEs are hard to train
-because the KL term can grow without bound and cause instability.}
+\textbf{Challenge.} VAEs have fast, single-pass sampling and a built-in
+encoder, but before NVAE their likelihoods trailed normalizing flows and
+autoregressive models, and no VAE had been applied successfully to natural
+images as large as $256\times256$ \cite{vahdat2020nvae}. Making VAEs deeper, with
+many groups of latent variables, should help, but deep hierarchical VAEs are
+hard to train: the KL divergence in the training objective is unbounded, and
+if the encoder and decoder drift apart, large KL gradients can push the model
+into an unstable region \cite{vahdat2020nvae}. Earlier state-of-the-art VAEs
+also avoided batch normalization for fear that it adds instability.
 
-\textbf{This project.} We study NVAE~\cite{vahdat2020nvae} and apply it to an
-unconditional image generation task (Experiment A in the project
+\textbf{This project.} We study NVAE~\cite{vahdat2020nvae} and apply it to
+unconditional image generation on SYSU-Shape (Experiment A in the project
 description). Our contributions are:
 \begin{itemize}[leftmargin=*,itemsep=2pt]
-  \item \fillin{We train NVAE on the combined five-category SYSU-Shape dataset on Rivanna.}
+  \item We adapt the official NVAE code to SYSU-Shape and to current PyTorch
+        and NumPy versions, and train eight models on UVA's Rivanna cluster:
+        two resolutions, two model sizes, three padding styles, and one
+        augmentation variant.
+  \item We analyze training behavior (KL warm-up, overfitting) and show that
+        re-estimating batch-norm statistics is critical for sample quality.
   \item We evaluate eight checkpoints at four temperatures with FID, KID, and IS using matched held-out reference images.
-  \item \fillin{We measure category coverage of generated images with a pretrained classifier.}
-  \item \fillin{We discuss limitations and possible extensions such as class conditioning.}
+  \item We check for memorization with a nearest-neighbor search.
+  \item \fillin{To be written by Levi.}
 \end{itemize}
 
 %% ===================================================================
 \section{Related Work}
 \label{sec:related}
 
-\fillin{About one paragraph per family. End each with its main limitation.}
-
-\textbf{Generative adversarial networks.} GANs~\cite{goodfellow2014gan}
-produce sharp samples but train unstably and can suffer mode collapse.
-\fillin{...}
-
-\textbf{Autoregressive models.} PixelCNN~\cite{vandenoord2016pixelcnn} and its
-successors reach strong likelihoods but sample one pixel at a time, which is
-slow. \fillin{...}
-
-\textbf{Normalizing flows.} Flows such as RealNVP~\cite{dinh2017realnvp} and
-Glow~\cite{kingma2018glow} give exact likelihoods, but each layer must be
-invertible, which restricts the network design. \fillin{...}
-
-\textbf{Hierarchical VAEs.} The VAE~\cite{kingma2014vae} was extended with
-deeper latent hierarchies in IAF-VAE~\cite{kingma2016iaf} and
-BIVA~\cite{maaloe2019biva}. \fillin{These works focused on the statistical
-model and borrowed network designs from classification. NVAE instead focuses
-on the architecture.}
-
-\textbf{Diffusion models.} \fillin{Optional: briefly position DDPM~\cite{ho2020ddpm}
-and later diffusion models, which now lead on sample quality.}
+\fillin{To be written by Levi.}
 
 %% ===================================================================
 \section{Method}
 \label{sec:method}
 
-\subsection{Variational Autoencoders}
-A VAE pairs an encoder $q_\phi(\vz\mid\vx)$ with a decoder $p_\theta(\vx\mid\vz)$
-and a prior $p(\vz)$. It is trained by maximizing the evidence lower bound
-(ELBO):
-\begin{equation}
-  \log p_\theta(\vx) \;\geq\;
-  \mathcal{L}(\vx) =
-  \E_{q_\phi(\vz\mid\vx)}\big[\log p_\theta(\vx\mid\vz)\big]
-  - \KL\big(q_\phi(\vz\mid\vx)\,\|\,p(\vz)\big).
-  \label{eq:elbo}
-\end{equation}
-\fillin{One or two sentences interpreting the reconstruction and KL terms.}
-
-\subsection{Hierarchical Latent Structure}
-NVAE splits the latent variables into $L$ groups
-$\vz = \{\vz_1, \dots, \vz_L\}$, ordered from coarse to fine. Both the prior
-and the approximate posterior are factorized top down:
-\begin{equation}
-  p(\vz) = \prod_{l=1}^{L} p(\vz_l \mid \vz_{<l}), \qquad
-  q(\vz \mid \vx) = \prod_{l=1}^{L} q(\vz_l \mid \vz_{<l}, \vx).
-  \label{eq:hier}
-\end{equation}
-\fillin{Describe the bottom-up encoder and the top-down shared generative path.
-Refer to Figure~\ref{fig:arch}.}
-
-\begin{figure}[H]
-  \centering
-  \figorbox{nvae_architecture.png}{0.75\textwidth}{2.2in}
-  \caption{NVAE architecture: a bottom-up encoder and a top-down decoder that
-  share parameters for the prior. Adapted from~\cite{vahdat2020nvae}.}
-  \label{fig:arch}
-\end{figure}
-
-\subsection{Residual Cells}
-\fillin{Decoder cells use depthwise separable convolutions for a large
-receptive field with few parameters. Both cells use batch normalization, Swish
-activations, and squeeze-and-excitation. Explain why each choice matters.}
-
-\subsection{Stabilizing Training}
-\textbf{Residual Normal distributions.} The posterior is parameterized
-relative to the prior. If $p(z_l^i\mid\vz_{<l}) = \Normal(\mu_i, \sigma_i)$,
-then
-\begin{equation}
-  q(z_l^i \mid \vz_{<l}, \vx) =
-  \Normal\big(\mu_i + \Delta\mu_i,\; \sigma_i \cdot \Delta\sigma_i\big),
-\end{equation}
-so the encoder only predicts the relative shifts $\Delta\mu_i$ and
-$\Delta\sigma_i$, and the KL term becomes
-\begin{equation}
-  \KL\big(q \,\|\, p\big) = \tfrac{1}{2}\left(
-    \frac{\Delta\mu_i^2}{\sigma_i^2} + \Delta\sigma_i^2
-    - \log \Delta\sigma_i^2 - 1 \right).
-\end{equation}
-
-\textbf{Spectral regularization.} \fillin{To bound how sharply the encoder
-output can change with its input, NVAE adds
-$\lambda \sum_i s^{(i)}$ to the loss, where $s^{(i)}$ is the largest singular
-value of layer $i$, estimated with power iteration.}
-
-\textbf{Other details.} \fillin{KL warm-up, KL balancing across groups, and
-normalizing flows in the encoder if you used them.}
+\fillin{To be written by Jarret.}
 
 %% ===================================================================
 \section{Experimental Setup}
@@ -260,36 +190,90 @@ every padding mode and resolution.
 
 
 \subsection{Implementation Details}
-\fillin{Say whether you used the official NVAE code
-(\url{https://github.com/NVlabs/NVAE}) and what you changed.}
-Table~\ref{tab:hparams} summarizes the configuration.
+We use the official NVAE code (\url{https://github.com/NVlabs/NVAE}) with a
+SYSU-Shape data loader. The code was written for Python 3.7 and PyTorch 1.6,
+so we made a small set of changes and tested each one on CPU before using GPU
+time: compatibility fixes for PyTorch 2.6+ checkpoint loading and NumPy 2,
+a fixed split seed (NVAE's default seed of 1 would have placed 126 of the 155
+test images in the training set), random horizontal flips of the
+training images (probability 0.5), saving the
+checkpoint with the lowest validation NELBO (\texttt{checkpoint\_best.pt}),
+and an in-memory data loader without worker processes, after three runs
+crashed when the shared GPU nodes ran out of threads, memory, or shared
+memory for NVAE's data-loading workers. None of these change the model or the
+objective. Table~\ref{tab:hparams} summarizes the configurations.
 
+Our models are much smaller than the paper's. For comparison, the paper's
+CelebA $64\times64$ model uses 3 latent scales with 5, 10, and 20 groups, 64
+initial channels, 2 residual cells per group, and 2 normalizing flows, and
+trained for 92 hours on eight 16-GB V100 GPUs \cite{vahdat2020nvae}. We have
+1,232 training images, far fewer than CelebA, and one GPU per run.
+
+%% SOURCE: training log D5, D13, job history; training/README.md.
 \begin{table}[H]
   \centering
-  \caption{Model and training configuration.}
+  \caption{Model and training configurations. All runs share the settings
+  in the lower part of the table.}
   \label{tab:hparams}
-  \begin{tabular}{ll}
+  \begin{tabular}{lccc}
     \toprule
-    Setting & Value \\
+    Setting & Main ($64\times64$) & Large ($64\times64$) & $32\times32$ \\
     \midrule
-    Image resolution            & \fillin{e.g.\ $64\times64$} \\
-    Latent scales / groups per scale & \fillin{} \\
-    Channels (initial)          & \fillin{} \\
-    Cells per group (enc / dec) & \fillin{} \\
-    Normalizing flows in encoder & \fillin{yes / no} \\
-    Batch size                  & \fillin{} \\
-    Epochs                      & \fillin{} \\
-    Optimizer / learning rate   & \fillin{Adamax, $10^{-2}$ with cosine decay} \\
-    KL warm-up                  & \fillin{} \\
-    Spectral reg.\ weight $\lambda$ & \fillin{} \\
-    Hardware                    & \fillin{Rivanna, GPU type and count} \\
-    Training time               & \fillin{} \\
-    Parameters                  & \fillin{} \\
+    Latent scales $\times$ groups per scale & $2\times5$ & $3\times4$ & $2\times5$ \\
+    Latent grid sizes            & $16^2, 32^2$ & $8^2, 16^2, 32^2$ & \fillin{} \\
+    Parameters                   & 4.25\,M & 13.51\,M & 4.25\,M \\
+    GPU (Rivanna)                & RTX 2080 Ti & RTX 3090$^\ddagger$ & RTX 3090$^\ddagger$ \\
+    Training time                & 3\,h\,17\,min & 3\,h\,33\,min$^\dagger$ & 3\,h\,27\,min$^\dagger$ \\
+    Peak GPU memory              & 4,803\,MiB & \fillin{} & 1,920\,MiB \\
+    \midrule
+    Latent channels per group    & \multicolumn{3}{c}{20} \\
+    Initial channels (enc / dec) & \multicolumn{3}{c}{32 / 32} \\
+    Residual cells per group (enc / dec) & \multicolumn{3}{c}{1 / 1} \\
+    Normalizing flows in encoder & \multicolumn{3}{c}{none} \\
+    Squeeze-and-excitation, residual Normal & \multicolumn{3}{c}{yes} \\
+    Batch size                   & \multicolumn{3}{c}{32 on one GPU} \\
+    Epochs                       & \multicolumn{3}{c}{1,000 (38 steps each)} \\
+    Optimizer / learning rate    & \multicolumn{3}{c}{Adamax, $10^{-2}$, 5-epoch warm-up, cosine to $10^{-4}$} \\
+    KL warm-up                   & \multicolumn{3}{c}{first 30\% of training (300 epochs)} \\
+    Spectral reg.\ weight $\lambda$ & \multicolumn{3}{c}{$10^{-2}$} \\
+    Augmentation                 & \multicolumn{3}{c}{random horizontal flip ($p=0.5$)} \\
     \bottomrule
   \end{tabular}
+
+  \smallskip
+  {\footnotesize $^\dagger$ Total of two segments: the run crashed on a
+  shared node and was resumed from its last checkpoint.
+  $^\ddagger$ First segment; the GPU of the resumed segment was not recorded.}
 \end{table}
 
+The paper sets $\lambda$ to $10^{-2}$ or $10^{-1}$ and uses $10^{-1}$ only
+when training was unstable at $10^{-2}$ (its Table~6: $10^{-2}$ for MNIST,
+ImageNet $32\times32$ and CelebA HQ; $10^{-1}$ for CIFAR-10, CelebA 64 and
+FFHQ). We used $10^{-2}$ and saw no instability. With 2
+scales the coarsest latent grid of the main model is $16\times16$, because
+NVAE first halves the $64\times64$ input. The large model adds an $8\times8$
+scale, as in the paper's CelebA 64 model, so that one level of latents can
+describe the overall shape of the image. Because NVAE doubles the channel
+width at each coarser scale, this extra scale triples the parameter count.
+
+We train eight models (Table~\ref{tab:likelihood}): the main, large, and
+$32\times32$ models above, plus the main and large models on edge and reflect
+padding. An eighth run repeats the large edge-padding model with one change:
+mild random crops of the training images (a square crop covering 88 to 100\%
+of the image area at a random position, resized back to $64\times64$; about
+4 in 5 training images are cropped, validation images never). Colour jitter
+and rotations were rejected, because a generative model reproduces its
+augmentations in its samples.
+
 \subsection{Evaluation Metrics}
+\textbf{Likelihood.} We report the negative ELBO (NELBO) per pixel value in
+bits per dimension, $\text{NELBO} / (3HW \ln 2)$, for an $H\times W$ RGB
+image. We report validation bits/dim of the ELBO, and at the
+end of training an importance-weighted estimate of $\log p(\vx)$ with 1,000
+samples per image, which is tighter than the ELBO \cite{vahdat2020nvae}.
+Bits/dim is not comparable across padding styles (black padding is almost
+free to predict) or across resolutions.
+
 For each checkpoint and temperature we draw 1,000 unconditional RGB images.
 We compare them with the same 155 test image identities from the stratified
 seed-42 split, using the padding and resolution on which that checkpoint
@@ -307,12 +291,13 @@ $(\mu_g,\Sigma_g)$:
   \mathrm{FID} = \|\mu_r - \mu_g\|_2^2
   + \mathrm{Tr}\!\left(\Sigma_r + \Sigma_g - 2(\Sigma_r\Sigma_g)^{1/2}\right).
 \end{equation}
-Lower is better.
+Lower is better. FID is biased when the number of images is small, which
+matters with our 155 test images.
 
 \textbf{Kernel Inception Distance (KID)}~\cite{binkowski2018kid} is the
 squared maximum mean discrepancy between the two feature sets with a cubic
-polynomial kernel. It is unbiased and more reliable than FID for small sample
-sizes. Lower is better.
+polynomial kernel. Its estimator is unbiased, which makes it better suited
+than FID to small sample sizes. Lower is better.
 
 \textbf{Inception Score (IS)}~\cite{salimans2016is} rewards images that are
 confidently classified and diverse as a set:
@@ -320,13 +305,23 @@ confidently classified and diverse as a set:
   \mathrm{IS} = \exp\!\Big(\E_{\vx\sim p_g}
   \KL\big(p(y\mid\vx)\,\|\,p(y)\big)\Big).
 \end{equation}
-Higher is better.
+Higher is better. IS uses ImageNet classes, so on our five vehicle
+categories it is only a rough signal.
 
 We compute KID over 100 subsets of 100 images per distribution and IS over
 10 splits, with metric seed 42. We report the standard deviation across the
 respective subsets or splits. With only 155 test images, FID is sensitive
 to finite-sample bias. We use KID as the primary distributional comparison
 and interpret small differences descriptively.
+
+\textbf{Sampling.} Samples are drawn with a reduced prior temperature $t$,
+which scales the standard deviation of every prior conditional; lower $t$
+gives cleaner but less varied samples. The paper used $t=0.7$ for CIFAR-10
+and $t=0.6$ for CelebA 64. Following the paper, before sampling at each
+temperature we re-estimate the batch-norm running statistics by sampling from
+the model 500 times at that temperature (Section~\ref{sec:bn}). Figures show
+the decoder's mean image (the mean of the per-pixel logistic mixture), which
+avoids independent per-pixel speckle.
 
 \textbf{Sampling temperature.} We sample the latent prior at
 $t \in \{0.6, 0.7, 0.8, 1.0\}$. At each temperature we reload the
@@ -339,6 +334,221 @@ sampling protocol and image count are fixed across runs.
 %% ===================================================================
 \section{Results}
 \label{sec:results}
+
+\subsection{Training Behavior and Likelihood}
+Figure~\ref{fig:curves} shows the training and validation curves of the main
+model and the $32\times32$ model. In both runs the training loss falls
+steeply for about 80 epochs, then rises to a peak near epoch 300, then falls
+again. Epoch 300 is exactly where KL warm-up ends: as the KL weight grows from
+0 to 1, more of the KL term enters the training loss, so the loss rises even
+while the model improves. Validation always uses the full KL weight, so its
+curve has no bump.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \figorbox{curves_sysu64.png}{\textwidth}{1.6in}
+    \caption{Main model, $64\times64$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \figorbox{curves_sysu32.png}{\textwidth}{1.6in}
+    \caption{$32\times32$ model.}
+  \end{subfigure}
+  \caption{Training NELBO and validation bits/dim (154 held-out images,
+  checked every 20 epochs) over 1,000 epochs. The dashed line marks the best
+  validation epoch, which is the checkpoint we keep.}
+  \label{fig:curves}
+\end{figure}
+
+%% SOURCE: README_for_Darius.md (best epochs/bpd, read from checkpoint files),
+%% training log job history (final ELBO / 1,000-sample log p).
+\begin{table}[H]
+  \centering
+  \caption{Validation bits/dim of all runs (154 images, lower is better).
+  ``Best'' is the checkpoint we use for sampling. ``Final'' is the
+  evaluation after the last epoch (999), with $\log p$ estimated from 1,000
+  importance samples per image (for the edge run, the ELBO is the last regular
+  validation at epoch 999). Values are comparable only within the same
+  padding style and resolution.}
+  \label{tab:likelihood}
+  \begin{tabular}{llcccc}
+    \toprule
+    Model & Padding & Params & Best epoch & Best (ELBO) & Final: ELBO / $\log p$ \\
+    \midrule
+    Main $64^2$, $2\times5$  & constant & 4.25\,M & 980 & 2.462 & 2.462 / 2.434 \\
+    Main $64^2$, $2\times5$  & edge     & 4.25\,M & 999 & 2.695 & 2.695 / 2.647 \\
+    Main $64^2$, $2\times5$  & reflect  & 4.25\,M & 980 & 3.452 & 3.453 / 3.424 \\
+    \midrule
+    Large $64^2$, $3\times4$ & constant & 13.5\,M & 280 & 2.628 & 3.002 / 2.934 \\
+    Large $64^2$, $3\times4$ & edge     & 13.5\,M & 680 & 2.878 & 2.920 / 2.869 \\
+    Large $64^2$, $3\times4$ & reflect  & 13.5\,M & 400 & 3.673 & 4.143 / 4.087 \\
+    Large + crops & edge & 13.5\,M & 999 & 2.752 & 2.752 / 2.719 \\
+    \midrule
+    $32^2$, $2\times5$       & constant & 4.25\,M & 380 & 2.973 & 3.166 / 3.067 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{The main model does not overfit.} Its validation loss improves very
+slowly until the end (best 2.462 bits/dim at epoch 980, 2.463 at epoch 999),
+and the final gap between training (2.390) and validation (2.462) is only
+0.07 bits/dim. In every run the 1,000-sample estimate of $\log p(\vx)$ is
+lower than the ELBO, as it must be, since the ELBO is a bound.
+
+\textbf{The $32\times32$ model and the large model overfit.} The
+$32\times32$ model reaches its best validation loss (2.973) at epoch 380;
+afterwards validation rises to 3.166 while the training loss keeps falling to
+2.626, a gap of 0.54 bits/dim. The large constant-padding model is best at
+epoch 280; from there to epoch 999 its training loss falls by 13.6\% (2.622 to
+2.266 bits/dim) while validation rises from 2.628 to 3.002. The large edge- and reflect-padding models
+overfit in the same way: their validation scores rise from 2.878 (epoch 680)
+to 2.920 and from 3.673 (epoch 400) to 4.143 by epoch 999. Saving the
+best-validation checkpoint means these later epochs do not affect the models
+we sample from. One possible explanation, which we did not test, is that the
+same 4.25\,M-parameter network has much more spare capacity relative to a
+$32\times32$ image, which has 4 times fewer pixel values, and the 13.5\,M
+model has three times the capacity of the main model on the same data.
+
+\textbf{Random crops remove the overfitting.} Adding mild random crops to
+the large edge-padding model (Figure~\ref{fig:crops}) changes its best
+validation score from 2.878 bits/dim at epoch 680 to 2.752 at epoch 999, the
+last epoch: with crops, validation was still improving when training ended,
+like the main model. The training/validation gap at the end is 0.34 bits/dim
+(2.411 vs.\ 2.752), larger than the main model's 0.07 but without a rising
+validation curve. Both runs use edge padding, so these numbers are directly
+comparable.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{curves_sysu64_large_edge_aug.png}{0.75\textwidth}{2in}
+  \caption{Large edge-padding model with random crops: training NELBO and
+  validation bits/dim. Validation improves until the last epoch.}
+  \label{fig:crops}
+\end{figure}
+
+The large model's best likelihood (2.628) is worse than the main model's
+(2.462), yet its samples look better (Section~\ref{sec:padding}), a first
+sign that likelihood and visual quality do not move together here.
+
+\subsection{Batch-Norm Re-estimation Before Sampling}
+\label{sec:bn}
+NVAE's BN layers store running statistics collected while decoding
+\emph{encoded real images}. At generation time the decoder instead receives
+latents drawn from the prior at temperature $t$, whose activation statistics
+differ. Figure~\ref{fig:bn} shows the effect on the main model. Sampled with
+the stored statistics, the images are washed out, greenish textures with no
+clear foreground. After re-estimating the statistics with 500 sampling passes
+at the same temperature, with unchanged weights, each sample has a distinct
+foreground object with vehicle-like parts on a separate background, and
+contrast and colors are much closer to the real photos. This matches the
+paper's observation that readjusted BN statistics improve both quality and
+diversity, especially at low temperature \cite{vahdat2020nvae}. All samples
+below use re-estimated statistics.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{before_after_bn64.png}{\textwidth}{1.6in}
+  \caption{Main model, $64\times64$, $t=0.7$. From left: real training
+  images; samples with BN statistics from training; samples after
+  re-estimating BN statistics (random draw per pixel); the same samples as
+  decoder means. The ``before'' and ``after'' grids use different random
+  latents.}
+  \label{fig:bn}
+\end{figure}
+
+\subsection{Qualitative Results}
+\label{sec:padding}
+Figure~\ref{fig:padding} shows 64 samples from each of the six $64\times64$
+models at $t=0.7$; the samples are random, not selected.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{padding_x_scales_T0.7.png}{\textwidth}{3in}
+  \caption{Random samples (not cherry-picked) at $t=0.7$, BN statistics
+  re-estimated, decoder mean. Columns: constant, edge, and reflect padding.
+  Rows: main model (2 latent scales, 4.25\,M parameters) and large model (3
+  latent scales, 13.5\,M parameters).}
+  \label{fig:padding}
+\end{figure}
+
+\textbf{What the models learn.} All models reproduce the global layout of
+their training data: the black bars of constant padding, the streaks of edge
+padding, photo-like color palettes, and a ground/sky split in the background.
+Foreground objects contain wheels, metallic bodies, wings, and bright paint,
+but most are hybrids of several categories (for example, motorbike-like
+wheels with wing-like shapes) rather than a clean airplane, bicycle, boat,
+car, or motorbike.
+
+\textbf{Model size.} The 3-scale large models give visibly more distinct
+objects than the 2-scale models, and their constant-padding samples vary more
+in image shape (both wide and tall frames), as the real data does. Some large-
+model samples are recognizable airplanes against sky. This fits the reason
+for adding the $8\times8$ scale: with only 2 scales, no latent group sees the
+whole image at a coarse level.
+
+\textbf{Padding.} Edge padding removes the black bars, but a large part of
+each sample becomes stretched border streaks, which is the artifact the
+padding creates in real images. Reflect padding gives fuller frames with
+mirrored, duplicated structure. Neither makes objects clearer than constant
+padding.
+
+\textbf{Random crops.} Figure~\ref{fig:cropsamples} compares random samples
+of the large edge-padding model with and without crops. The two sets look similar in overall layout: most objects are
+still hybrids of several categories, with border streaks from the edge
+padding, and the crop model's objects tend to be somewhat more compact and
+solid-coloured. The metrics show a clearer difference than the samples do by
+eye: at $t=0.7$, adding crops lowers KID ($\times10^3$) from 99.53 to 77.80
+and FID from 176.76 to 168.18, and KID is lower with crops at all four
+temperatures (Table~\ref{tab:metrics}).
+
+\begin{figure}[H]
+  \centering
+  \figorbox{crops_vs_nocrops_T0.7.png}{\textwidth}{1.8in}
+  \caption{Edge padding, large model, $t=0.7$, BN re-estimated, decoder
+  mean, random samples. Left: real training images. Middle: no crops (best
+  checkpoint, epoch 680). Right: with random crops (best checkpoint, epoch
+  999).}
+  \label{fig:cropsamples}
+\end{figure}
+
+\textbf{Temperature and resolution.} Figure~\ref{fig:temp} compares
+temperatures with the same random latents. Lower temperature gives cleaner,
+more compact shapes; $t=1.0$ gives more varied but more fragmented samples,
+the expected trade-off between quality and diversity. The $32\times32$
+samples are blockier and smoother.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{temperatures_bn.png}{\textwidth}{1.6in}
+  \caption{Effect of temperature (BN re-estimated, decoder mean). From left:
+  main $64\times64$ model at $t=0.5$ and $t=1.0$; $32\times32$ model at
+  $t=0.6$ and $t=0.8$. Within each model, the same random latents are used at
+  both temperatures.}
+  \label{fig:temp}
+\end{figure}
+
+Figure~\ref{fig:samples} shows the first 20 generated draws from the
+crop-augmented large model at $T=0.7$, using the fixed sampling seed.
+Many objects have vehicle-like outlines, while their category identity is
+often ambiguous.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{samples_grid.png}{0.9\textwidth}{3in}
+  \caption{First 20 draws from large\_edge\_aug at $T=0.7$.}
+  \label{fig:samples}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{crop_comparison.png}
+  \caption{First ten draws from large\_edge (top two rows) and
+  large\_edge\_aug (bottom two rows) at $T=0.7$, using the same sampling
+  protocol and draw indices.}
+  \label{fig:crop-comparison}
+\end{figure}
 
 \subsection{Quantitative Results}
 Table~\ref{tab:metrics} reports all checkpoint and temperature settings.
@@ -393,14 +603,6 @@ large\_reflect & 1.0 & 1000 & 201.39 & $124.77 \pm 6.64$ & $3.14 \pm 0.21$ \\
 \bottomrule
 \end{longtable}
 
-\begin{figure}[H]
-  \centering
-  \figorbox{training_curves.png}{0.7\textwidth}{2in}
-  \caption{Training curves: \fillin{negative ELBO (or bits per dimension),
-  reconstruction loss, and KL term} over \fillin{epochs/iterations}.}
-  \label{fig:curves}
-\end{figure}
-
 The matched crop comparison gives KID ($\times10^3$) of 98.76 versus 77.94 at $T=0.6$, 99.53 versus 77.80 at $T=0.7$, 101.86 versus 81.03 at $T=0.8$, 115.26 versus 97.37 at $T=1$ for the original and augmented checkpoints, respectively. These are descriptive differences from one trained checkpoint per condition and one sampling seed. The small test reference and subset variability limit fine rankings.
 
 \textbf{Effect of temperature and model capacity.} For the two edge-padded
@@ -435,133 +637,139 @@ Inception predictions use ImageNet classes, so IS alone cannot establish
 coverage of the five SYSU categories. Category coverage and memorization
 are addressed by the separate analysis in Section~\ref{sec:coverage}.
 
-\subsection{Qualitative Results}
-Figure~\ref{fig:samples} shows the first 20 generated draws from the
-crop-augmented large model at $T=0.7$, using the fixed sampling seed.
-Many objects have vehicle-like outlines, while their category identity is
-often ambiguous.
+\subsection{Memorization Check}
+A sample that looks realistic could be a copy of a training photo. For each
+large model we compared 320 generated samples (64 at each of
+$t = 0.5, 0.6, 0.7, 0.8, 1.0$) with all 1,232 training images and their
+horizontal flips, using pixel RMSE. As a reference, we computed the same
+distance from each validation image to its nearest training image.
+For all three large models, no sample is closer to a training image than the
+closest validation image is (smallest sample distance 24.4, 22.3, and 24.6
+for constant, edge, and reflect padding, versus 16.5, 17.2, and 23.3 for
+validation images). Figure~\ref{fig:nn} shows the closest pairs for the
+constant-padding model: the nearest training images share the layout and
+background (often an airplane in sky) but are clearly different photos. The
+large models therefore overfit in likelihood without copying training images.
 
+%% SOURCE: comparisons/memorization/memorization_check.json
 \begin{figure}[H]
   \centering
-  \figorbox{samples_grid.png}{0.9\textwidth}{3in}
-  \caption{First 20 draws from large\_edge\_aug at $T=0.7$.}
-  \label{fig:samples}
+  \figorbox{nearest_train_sysu64_large.png}{0.85\textwidth}{2.5in}
+  \caption{The 16 samples of the large constant-padding model that are
+  closest to any training image (left of each pair) and their nearest
+  training image (right), with pixel RMSE.}
+  \label{fig:nn}
 \end{figure}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.85\textwidth]{crop_comparison.png}
-  \caption{First ten draws from large\_edge (top two rows) and
-  large\_edge\_aug (bottom two rows) at $T=0.7$, using the same sampling
-  protocol and draw indices.}
-  \label{fig:crop-comparison}
-\end{figure}
-
-
-\begin{figure}[H]
-  \centering
-  \begin{subfigure}[t]{0.48\textwidth}
-    \centering
-    \figorbox{recon_real.png}{\textwidth}{1.6in}
-    \caption{Real test images.}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.48\textwidth}
-    \centering
-    \figorbox{recon_output.png}{\textwidth}{1.6in}
-    \caption{NVAE reconstructions.}
-  \end{subfigure}
-  \caption{Reconstructions. \fillin{Optional, but useful for showing that the
-  latent hierarchy captures the input.}}
-  \label{fig:recon}
-\end{figure}
-
-\subsection{Category Coverage and Diversity}
+\subsection{Category Coverage}
 \label{sec:coverage}
-To check whether the model covers all five categories, we classify the
-generated images with \fillin{a pretrained classifier, e.g.\ ResNet-50 on
-ImageNet with class mapping, or a classifier we trained on SYSU-Shape with
-X\% test accuracy}. Table~\ref{tab:coverage} compares the predicted category
-distribution of generated images with the training distribution.
 
-\begin{table}[H]
-  \centering
-  \caption{Category distribution of training images versus generated images
-  (\fillin{N} samples).}
-  \label{tab:coverage}
-  \begin{tabular}{lccccc|c}
-    \toprule
-    & Airplane & Bicycle & Boat & Car & Motorbike & Unrecognizable \\
-    \midrule
-    Training (\%)  & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} & -- \\
-    Generated (\%) & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} & \fillin{} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\fillin{Discuss: Are all five categories present? Is any category over or
-under represented relative to the training data? Are there signs of mode
-collapse (near-duplicate samples, low variety within a category)? A
-nearest-neighbor check against training images can show whether the model is
-memorizing.}
-
-\begin{figure}[H]
-  \centering
-  \figorbox{failure_cases.png}{0.8\textwidth}{1.6in}
-  \caption{Representative failure cases: \fillin{e.g.\ blurry shapes, mixed
-  categories, broken thin structures such as bicycle spokes.}}
-  \label{fig:failures}
-\end{figure}
+\fillin{To be written by Levi.}
 
 %% ===================================================================
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{Does the model learn the data distribution?} \fillin{...}
+\textbf{Does the model learn the data distribution?} Partly. By likelihood,
+the main model fits held-out images well and does not overfit, and its
+samples reproduce the low-level statistics and layout of the data. But it
+does not reliably produce recognizable objects. Likelihood rewards predicting
+every pixel, including the large padded regions and smooth backgrounds, so a
+model can score well while missing object structure. With about 1,200
+cluttered photos across five very different categories, a model far smaller
+than the paper's, and one GPU, our models capture layout and parts but not
+whole, coherent objects.
 
-\textbf{Does it favor certain categories?} \fillin{Connect to
-Table~\ref{tab:coverage}, the dataset balance in Table~\ref{tab:data}, and
-which shapes are easier to model.}
+\textbf{Does it favor certain categories?} \fillin{To be added from Levi's results.} The training data is imbalanced (airplanes 30.6\%,
+boats 12.7\%), and airplane images are also the most heavily padded and have
+simple sky backgrounds. In our samples, the clearest objects and the nearest
+training neighbors are mostly airplanes, which suggests the model represents
+the largest and visually simplest category best. \fillin{To be checked against Levi's results.}
 
 \textbf{Conditional versus unconditional.} NVAE as released is an
-unconditional model, so we ran Experiment A only.
-\fillin{If you tried a class-conditional variant, compare here. Otherwise
-explain what you would expect conditioning to change in quality, diversity,
-and controllability.}
+unconditional model, so we ran Experiment A only. Many of our samples mix
+parts of different categories, which is what an unconditional model does
+when it has not separated the categories in its latent space. Feeding the
+class label to the prior and decoder (Experiment B) should reduce these
+hybrids and make each sample's category controllable, and it would let us
+measure per-class quality. It would not by itself fix the limited data and
+model size.
 
 %% ===================================================================
 \section{Critique and Future Work}
 \label{sec:critique}
 
-\fillin{Strengths of the paper and of our results.}
+\textbf{Strengths.} NVAE's ideas carry over to a small, messy dataset: with
+the official code and the paper's default optimizer settings, we saw no NaN
+losses or divergence in the runs we checked, even at 3 latent scales.
+The model gives a likelihood on held-out data, which made overfitting easy to
+detect, and sampling is a single pass through the decoder.
 
 \textbf{Limitations.}
 \begin{itemize}[leftmargin=*,itemsep=2pt]
-  \item \fillin{High memory and compute needs; what you had to scale down to fit on Rivanna.}
-  \item \fillin{Sample quality still behind modern diffusion models and GANs.}
+  \item \textbf{Compute.} The paper's models train on up to 24 GPUs for up to
+        160 hours. We had to use far fewer scales, groups, channels, and
+        cells to train on one GPU in about 3 hours, and the larger model we tried overfit our small
+        dataset.
+  \item \textbf{Sample quality.} With our data and model size, objects are
+        rarely recognizable. We did not train a GAN or diffusion baseline, so
+        we cannot say how much of this is specific to NVAE.
+  \item \textbf{Sampling tricks.} Good samples depend on a reduced temperature
+        and on re-estimating BN statistics; without the latter our samples
+        were far worse. Lower temperature also reduces diversity.
+  \item \textbf{Padding.} A third of the pixels are padding, which inflates
+        likelihood (black is cheap to predict) and makes bits/dim
+        incomparable across padding styles and with the paper's numbers.
+  \item \textbf{Our evaluation.} Only 155 test images for FID and KID; one
+        training run per configuration, so we cannot measure run-to-run
+        variance; Inception features and IS are designed for ImageNet, not
+        five vehicle classes. \fillin{To be written by Levi.}
   \item The reported samples use temperature-specific BN readjustment. Lower temperatures generally reduce FID and KID for these checkpoints.
   \item Evaluation uses 1,000 generated images, 155 test references, one sampling seed, and ImageNet Inception features. Category-specific analysis is needed to assess SYSU category coverage.
 \end{itemize}
 
-\textbf{Future directions.} \fillin{Class conditioning, longer training or
-larger models, higher resolution, comparison against a diffusion baseline.}
+\textbf{Future directions.} Class conditioning (Experiment B); a smaller model
+for $32\times32$ to test our explanation of its overfitting; more
+augmentation or more data per class; and a comparison against a diffusion
+baseline trained on the same images.
 
 %% ===================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-\fillin{3 to 4 sentences: what you did, the main numbers, the main finding.}
+We trained NVAE, using the official code with a small set of compatibility
+and data-loading changes, on the five-category SYSU-Shape dataset without
+labels. Our main $64\times64$ model reaches 2.462 bits/dim on validation
+images without overfitting, while smaller-resolution and larger models
+overfit and rely on early-stopped checkpoints. Re-estimating batch-norm
+statistics turned washed-out samples into images with distinct, vehicle-like
+foreground objects, and a third latent scale made objects more distinct, but
+most samples remain hybrids of several categories rather than clear
+instances. \fillin{One sentence with the final FID/KID/IS and the category
+coverage finding.}
 
 %% ===================================================================
 \appendix
 
 \section{Reproducibility}
 \label{app:repro}
-Code: \url{https://github.com/jarretphon/NVAE_image_generation}. Evaluation instructions are in \texttt{evaluation/README.md}.
+Code: \url{https://github.com/jarretphon/NVAE_image_generation}. Training
+scripts and instructions are in \texttt{training/}. Evaluation instructions are in \texttt{evaluation/README.md}.
 
 The completed evaluation used Python 3.9, PyTorch 2.8.0, torchvision 0.23.0, and torch-fidelity 0.4.0. Sampling ran in float32 on Apple MPS and metric extraction ran on CPU. The evaluation dependencies are pinned separately from the training environment.
+
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Environment:} Python 3.11, PyTorch 2.14.1 (CUDA 12.6 build),
+        NumPy 2.4.6. On Rivanna, \texttt{bash training/setup\_env.sh}
+        creates the conda environment \texttt{nvae}.
+  \item \textbf{Data:} \fillin{To be written by Jarret.}
+  \item \textbf{Training} (from the repository root): \texttt{sbatch
+        training/train64.slurm} for the main model; \texttt{train32.slurm},
+        \texttt{train64\_large.slurm}, and the \texttt{\_edge} and
+        \texttt{\_reflect} scripts for the other runs. To resume:
+\begin{verbatim}
+EXTRA=--cont_training sbatch training/train64.slurm
+\end{verbatim}
   \item Evaluation environment. Create a virtual environment, activate it, and install \texttt{evaluation/requirements.txt}.
-  \item Data: \fillin{download script and expected folder layout}
-  \item Training: \fillin{command}
   \item Sampling. From the repository root, run the following command with the selected checkpoint and a fresh output directory.
 \begin{verbatim}
 python evaluation/sample.py --checkpoint /path/to/checkpoint.pt \
@@ -584,7 +792,7 @@ Use the reference padding and resolution recorded in the checkpoint.
 The sweep command in the evaluation README selects the correct references
 for all eight checkpoints. Its defaults reproduce the reported sample
 counts, temperatures, seeds, and BN settings.
-
+  \item \fillin{To be written by Levi.}
 \end{enumerate}
 
 \section{Team Contributions}
@@ -594,10 +802,14 @@ counts, temperatures, seeds, and BN settings.
     \toprule
     Member & Contribution \\
     \midrule
-    Jarret \fillin{} &  \\
-    Mehnaz Tasnim    &  \\
+    Jarret Phon   & \fillin{To be written by Jarret.} \\
+    Mehnaz Tasnim & Training on Rivanna: environment, code fixes and tests,
+                    Slurm scripts, model configurations, all eight training
+                    runs, BN-readjusted sample grids, nearest-neighbor check.
+                    Configuration, training, and qualitative results
+                    sections. \\
     Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, and evaluation reproducibility. \\
-    Levi \fillin{}   \\
+    Levi Helebo   & \fillin{To be written by Levi.} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -617,7 +829,7 @@ L.~Lin, X.~Wang, W.~Yang, and J.~Lai.
 \newblock Discriminatively trained and-or graph models for object shape detection.
 \newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence (T-PAMI)}, 2014.
 \newblock DOI: 10.1109/TPAMI.2014.2359888.
-\newblock Dataset: \url{https://github.com/bearpaw/sysu-shape-dataset}
+\newblock Dataset: \url{https://cse.sysu.edu.cn/hcp/node/149}
 
 \bibitem{kingma2014vae}
 D.~P. Kingma and M.~Welling.
@@ -645,6 +857,11 @@ A.~van~den Oord, N.~Kalchbrenner, L.~Espeholt, O.~Vinyals, A.~Graves, and K.~Kav
 \newblock Conditional image generation with PixelCNN decoders.
 \newblock In \emph{NeurIPS}, 2016.
 
+\bibitem{vandenoord2016pixelrnn}
+A.~van~den Oord, N.~Kalchbrenner, and K.~Kavukcuoglu.
+\newblock Pixel recurrent neural networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2016.
+
 \bibitem{dinh2017realnvp}
 L.~Dinh, J.~Sohl-Dickstein, and S.~Bengio.
 \newblock Density estimation using Real NVP.
@@ -659,6 +876,21 @@ D.~P. Kingma and P.~Dhariwal.
 J.~Ho, A.~Jain, and P.~Abbeel.
 \newblock Denoising diffusion probabilistic models.
 \newblock In \emph{NeurIPS}, 2020.
+
+\bibitem{hu2018se}
+J.~Hu, L.~Shen, and G.~Sun.
+\newblock Squeeze-and-excitation networks.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2018.
+
+\bibitem{sandler2018mobilenetv2}
+M.~Sandler, A.~Howard, M.~Zhu, A.~Zhmoginov, and L.-C.~Chen.
+\newblock MobileNetV2: Inverted residuals and linear bottlenecks.
+\newblock In \emph{CVPR}, 2018.
+
+\bibitem{ramachandran2017swish}
+P.~Ramachandran, B.~Zoph, and Q.~V. Le.
+\newblock Searching for activation functions.
+\newblock arXiv:1710.05941, 2017.
 
 \bibitem{heusel2017fid}
 M.~Heusel, H.~Ramsauer, T.~Unterthiner, B.~Nessler, and S.~Hochreiter.
