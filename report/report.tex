@@ -78,7 +78,9 @@ Samples capture the dataset's layout, colors, and vehicle-like parts, but
 objects are mostly hybrids of several categories rather than clearly
 recognizable instances; re-estimating batch-norm statistics before sampling
 is essential. The crop-augmented three-scale model at $T=0.7$ reaches an FID of
-168.18, a KID of 0.07780, and an IS of 3.78. \fillin{To be written by Levi.}
+168.18, a KID of 0.07780, and an IS of 3.78. A ResNet-18 classifier fine-tuned on real SYSU-Shape images shows
+that all five categories are generated but bicycles almost disappear, and
+nearest-neighbor checks find no copied training images.
 \end{abstract}
 
 %% ===================================================================
@@ -115,14 +117,49 @@ description). Our contributions are:
         re-estimating batch-norm statistics is critical for sample quality.
   \item We evaluate eight checkpoints at four temperatures with FID, KID, and IS using matched held-out reference images.
   \item We check for memorization with a nearest-neighbor search.
-  \item \fillin{To be written by Levi.}
+  \item We measure category coverage of the generated images with a ResNet-18
+        classifier fine-tuned on real SYSU-Shape images (94.2\% test
+        accuracy), and test for loss of diversity.
 \end{itemize}
 
 %% ===================================================================
 \section{Related Work}
 \label{sec:related}
 
-\fillin{To be written by Levi.}
+\textbf{Generative adversarial networks.} A GAN~\cite{goodfellow2014gan}
+trains a generator against a discriminator that tries to tell real images
+from generated ones. GANs produce sharp samples in a single forward pass, but
+the adversarial game is unstable to train, the generator can drop parts of the
+data distribution (mode collapse), and there is no encoder and no likelihood
+with which to evaluate held-out data.
+
+\textbf{Autoregressive models.} PixelRNN~\cite{vandenoord2016pixelrnn} and
+PixelCNN~\cite{vandenoord2016pixelcnn} factor the image distribution into a
+product of per-pixel conditionals and model each with a neural network. They
+reach strong likelihoods and train stably, but sampling generates one pixel
+at a time, which is slow, and they learn no compact latent representation.
+
+\textbf{Normalizing flows.} Flows such as RealNVP~\cite{dinh2017realnvp} and
+Glow~\cite{kingma2018glow} map images to a simple latent distribution through
+a chain of invertible transformations, which gives exact likelihoods and fast
+sampling. The price is architectural: every layer must be invertible with a
+tractable Jacobian, and the latent space has the same dimension as the image.
+
+\textbf{Variational autoencoders.} The VAE~\cite{kingma2014vae} trains an
+encoder and decoder jointly by maximizing a lower bound on the likelihood,
+giving fast sampling and a learned latent space. IAF-VAE~\cite{kingma2016iaf}
+made the approximate posterior more flexible with inverse autoregressive
+flows, and BIVA~\cite{maaloe2019biva} built a deep hierarchy of latent
+variables with bidirectional inference. These works focused on the
+statistical model and borrowed network designs from classification; before
+NVAE, VAEs still trailed flows and autoregressive models in likelihood and
+produced blurry samples. NVAE instead focuses on the network architecture and
+on keeping a very deep hierarchy stable to train.
+
+\textbf{Diffusion models.} Denoising diffusion models~\cite{ho2020ddpm} learn
+to reverse a gradual noising process and now lead on sample quality. Their
+main limitation is sampling cost: generating an image takes many sequential
+denoising steps, compared with a single decoder pass for a VAE.
 
 %% ===================================================================
 \section{Method}
@@ -776,6 +813,7 @@ coverage of the five SYSU categories. Category coverage and memorization
 are addressed by the separate analysis in Section~\ref{sec:coverage}.
 
 \subsection{Memorization Check}
+\label{sec:memorization}
 A sample that looks realistic could be a copy of a training photo. For each
 large model we compared 320 generated samples (64 at each of
 $t = 0.5, 0.6, 0.7, 0.8, 1.0$) with all 1,232 training images and their
@@ -799,10 +837,149 @@ large models therefore overfit in likelihood without copying training images.
   \label{fig:nn}
 \end{figure}
 
-\subsection{Category Coverage}
-\label{sec:coverage}
+\textbf{Feature-space check on the evaluated samples.} Pixel distance favors
+images with similar colors and layout, so we repeated the check in the
+Inception-v3 feature space used for FID (cosine distance), for all 1,000
+evaluated samples of each $64\times64$ model at $T=0.7$. As a baseline we
+used the 155 held-out test images, which the model never saw. Generated
+samples are \emph{farther} from the training set than these unseen real
+images: the median nearest-neighbor distance is 0.20 for both three-scale
+edge models versus 0.16 for test images (Figure~\ref{fig:nnhist}), and none
+of the 1,000 samples from any $64\times64$ model is closer than the 5th
+percentile of the test-image distances (0.094). The samples closest to the
+training set share pose, color, and background with their neighbors, such as
+an airliner against blue sky or a rider leaning into a turn, but are not
+copies (Figure~\ref{fig:nnpairs}). Both checks therefore agree that the
+models generalize rather than memorize. This check also found one test image
+(car/img\_154) that is an exact duplicate of a training image, so the
+155-image test set contains one leaked image.
 
-\fillin{To be written by Levi.}
+\begin{figure}[H]
+  \centering
+  \figorbox{nn_distance_hist.png}{0.95\textwidth}{2in}
+  \caption{Distance from each sample to its nearest training image, against
+  the same distance for held-out real test images (edge padding, $T=0.7$,
+  1,000 samples per model). Left: Inception features. Right: pixel RMSE;
+  samples score lower here because blurry, low-contrast images sit closer to
+  average images, not because they are copies.}
+  \label{fig:nnhist}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{nn_pairs_large_edge_aug_t07.png}{0.42\textwidth}{4.5in}
+  \caption{large\_edge\_aug samples at $T=0.7$ (left, outlined) with their
+  three nearest training images in Inception feature space. Top five rows:
+  the samples closest to the training set. Bottom five rows: random samples.}
+  \label{fig:nnpairs}
+\end{figure}
+
+\subsection{Category Coverage and Diversity}
+\label{sec:coverage}
+Inception Score uses ImageNet classes, so it cannot show whether samples cover
+the five SYSU categories, and the hybrid objects in Section~\ref{sec:padding}
+make a visual count unreliable. We therefore fine-tuned an ImageNet-pretrained
+ResNet-18 on real SYSU-Shape images and used it to label the generated images.
+It is trained on the seed-42 training split of all three $64\times64$ paddings
+and the $32\times32$ images, upsampled to $128\times128$, with the epoch chosen
+on the validation split. On the 155 held-out test images it reaches 94.2\%
+accuracy for edge padding and 91.0--94.8\% across all four variants
+(Figure~\ref{fig:clfcm}). A five-class classifier always picks a class, so we
+call an image \emph{ambiguous} when its top softmax probability falls below
+$\tau=0.60$. We set $\tau$ on the validation split as the 5th percentile of top
+probability among correctly classified real images; 96.1\% of edge-padded real
+test images clear it. As a cross-check we also trained a second classifier, a
+logistic regression on the Inception-v3 features used for FID, which reaches
+the same 94.2\% test accuracy.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{classifier_confusion_edge64.png}{0.42\textwidth}{1.6in}
+  \caption{ResNet-18 confusion matrix on the 155 held-out edge-padded test
+  images.}
+  \label{fig:clfcm}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Predicted category distribution of 1,000 generated images per model
+  at $T=0.7$ versus the training split (\%). Ambiguous: ResNet-18 top
+  probability $<\tau$. TV: total-variation distance between the confidently
+  labeled samples and the training distribution. Rows in parentheses use the
+  Inception-feature classifier instead.}
+  \label{tab:coverage}
+  \small
+  \begin{tabular}{lccccc|cc}
+    \toprule
+    & Airplane & Bicycle & Boat & Car & Motorbike & Ambiguous & TV \\
+    \midrule
+    Training                        & 30.6 & 14.5 & 12.7 & 19.6 & 22.5 & --   & --   \\
+    large\_edge                     & 24.1 &  1.0 & 10.0 &  4.5 & 30.2 & 30.2 & 0.26 \\
+    large\_edge\_aug                & 21.7 &  0.5 &  3.0 &  7.7 & 42.7 & 24.4 & 0.34 \\
+    \midrule
+    (large\_edge, Inception)        & 21.2 &  2.0 &  8.4 & 13.0 & 16.1 & 39.3 & 0.11 \\
+    (large\_edge\_aug, Inception)   & 21.9 &  2.3 &  6.0 & 16.2 & 16.1 & 37.5 & 0.14 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{category_histogram_t07.png}{0.75\textwidth}{2in}
+  \caption{Histogram of ResNet-18 predicted categories at $T=0.7$ for the two
+  three-scale edge models, against the training distribution.}
+  \label{fig:cathist}
+\end{figure}
+
+All five categories appear among confidently labeled samples for every model
+and temperature, so the model does not collapse onto a few categories. The
+category mix is still clearly skewed: a $\chi^2$ goodness-of-fit test against
+the training distribution rejects it for every model and temperature
+($p<10^{-8}$). Bicycles are the most under-represented category: 14.5\% of
+training images, but at most 1.0\% of samples from either three-scale edge
+model under ResNet-18 and at most 2.3\% under the Inception classifier.
+Airplanes, mostly against plain sky, are the most recognizable outputs and make
+up 21--24\% of samples under both classifiers, below their 30.6\% share
+of the training data. Raising the temperature from 0.6 to 1.0 increases the
+ambiguous share for every model (large\_edge\_aug: 22\% $\rightarrow$ 33\%).
+
+The two classifiers agree on these trends but not on individual labels. Both
+score 94\% on real test images, yet they assign the same category to only 57\%
+of large\_edge\_aug samples, or 72\% when both are confident. The largest
+single source of disagreement is cluttered vehicle-like samples that ResNet-18
+calls motorbike and the Inception classifier calls car; ResNet-18 labels 43\%
+of large\_edge\_aug samples as motorbikes against 16\% for the Inception
+classifier. Exact category shares for
+generated images therefore depend on the classifier and should be read as
+approximate, while the bicycle deficit, the lower airplane share, and the
+large ambiguous share hold under both. \fillin{Blind human audit of 240
+samples (category\_analysis/audit): report per-label agreement from
+audit\_results.csv.} For the constant-padded models, the height of the black
+bars encodes the source photo's aspect ratio, which differs by category, so
+their category shares (in \texttt{category\_summary.csv}) are not directly
+comparable with the edge-padded rows.
+
+\begin{figure}[H]
+  \centering
+  \figorbox{examples_large_edge_aug_t07.png}{0.85\textwidth}{2.4in}
+  \caption{Random large\_edge\_aug samples at $T=0.7$ for each ResNet-18
+  predicted category (confidence above each image); bottom row: random
+  ambiguous samples. Typical failures are mixed vehicle parts, missing thin
+  structures such as bicycle frames, and occasional impulse-noise borders
+  (3.6\% of samples for this model).}
+  \label{fig:failures}
+\end{figure}
+
+\textbf{Diversity within the sample set.} In Inception feature space, the mean
+pairwise cosine distance among 1,000 large\_edge\_aug samples is 0.28,
+compared with 0.37 among 1,000 real training images (0.27 for large\_edge).
+The samples are therefore less varied than the data. However, no generated
+image has a within-set nearest neighbour closer than the 1st percentile of
+real-image nearest-neighbour distances, so we find no near-duplicate samples.
+Together with the category results, this points to partial mode concentration
+(fewer bicycles, less overall variety) rather than mode collapse. The samples are
+also no closer to the training set than unseen real images are
+(Section~\ref{sec:memorization}).
 
 %% ===================================================================
 \section{Discussion}
@@ -818,11 +995,22 @@ cluttered photos across five very different categories, a model far smaller
 than the paper's, and one GPU, our models capture layout and parts but not
 whole, coherent objects.
 
-\textbf{Does it favor certain categories?} \fillin{To be added from Levi's results.} The training data is imbalanced (airplanes 30.6\%,
-boats 12.7\%), and airplane images are also the most heavily padded and have
-simple sky backgrounds. In our samples, the clearest objects and the nearest
-training neighbors are mostly airplanes, which suggests the model represents
-the largest and visually simplest category best. \fillin{To be checked against Levi's results.}
+\textbf{Does it favor certain categories?} Yes, but not simply in proportion
+to the training data. All five categories appear among the generated images,
+yet the mix differs clearly from the data (Table~\ref{tab:coverage}).
+Bicycles almost disappear: 14.5\% of training images, but at most 2.3\% of
+samples from the three-scale edge models. Bicycles are not the rarest class
+(boats have fewer images), so the imbalance in Table~\ref{tab:data} does not
+explain this; a likely cause is shape, since spokes and thin frames are the
+high-frequency detail that blurry $64\times64$ samples lose first. Airplanes
+show the opposite pattern in quality and quantity. They are the largest and
+visually simplest category, with heavy padding and plain sky backgrounds, and
+they give the clearest objects and the closest training neighbors; but at
+21--24\% of samples they are still below their 30.6\% share of the data. The
+model therefore represents simple, large-object categories best and loses
+thin-structured ones, while its samples are less varied than the data but
+contain no near-duplicates or copies: partial mode concentration rather than
+mode collapse.
 
 \textbf{Conditional versus unconditional.} NVAE as released is an
 unconditional model, so we ran Experiment A only. Many of our samples mix
@@ -861,9 +1049,12 @@ detect, and sampling is a single pass through the decoder.
   \item \textbf{Our evaluation.} Only 155 test images for FID and KID; one
         training run per configuration, so we cannot measure run-to-run
         variance; Inception features and IS are designed for ImageNet, not
-        five vehicle classes. \fillin{To be written by Levi.}
+        five vehicle classes. Category labels for generated images come from
+        classifiers trained on real photographs; two such classifiers agree
+        on the trends but on only 57--58\% of individual samples, so exact
+        category shares are approximate.
   \item The reported samples use temperature-specific BN readjustment. Lower temperatures generally reduce FID and KID for these checkpoints.
-  \item Evaluation uses 1,000 generated images, 155 test references, one sampling seed, and ImageNet Inception features. Category-specific analysis is needed to assess SYSU category coverage.
+  \item Evaluation uses 1,000 generated images, 155 test references, one sampling seed, and ImageNet Inception features. Section~\ref{sec:coverage} reports SYSU category coverage separately.
 \end{itemize}
 
 \textbf{Future directions.} Class conditioning (Experiment B); a smaller model
@@ -882,8 +1073,10 @@ overfit and rely on early-stopped checkpoints. Re-estimating batch-norm
 statistics turned washed-out samples into images with distinct, vehicle-like
 foreground objects, and a third latent scale made objects more distinct, but
 most samples remain hybrids of several categories rather than clear
-instances. \fillin{One sentence with the final FID/KID/IS and the category
-coverage finding.}
+instances. The crop-augmented three-scale model gives the best scores (FID
+168.18, KID $\times10^3$ 77.80, IS 3.78 at $T=0.7$); its samples cover all
+five categories but almost never produce bicycles, and they show no sign of
+memorizing training images.
 
 %% ===================================================================
 \appendix
@@ -955,7 +1148,18 @@ Use the reference padding and resolution recorded in the checkpoint.
 The sweep command in the evaluation README selects the correct references
 for all eight checkpoints. Its defaults reproduce the reported sample
 counts, temperatures, seeds, and BN settings.
-  \item \fillin{To be written by Levi.}
+  \item \textbf{Category analysis and memorization check:} scripts and
+        instructions in \texttt{category\_analysis/} (see its
+        \texttt{README.md}): ResNet-18 fine-tuning, labeling of all generated
+        images, and the feature-space nearest-neighbor check.
+  \item \textbf{Live demo (oral exam).} The following command draws 200 new
+        samples, labels them, computes FID/KID/IS against the test set, and
+        finds their nearest training images, in about 2.5 minutes on a
+        2-core CPU.
+\begin{verbatim}
+python run_demo.py \
+  --checkpoint checkpoints/sysu64_large_edge_aug_best.pt
+\end{verbatim}
 \end{enumerate}
 
 \section{Team Contributions}
@@ -974,8 +1178,13 @@ counts, temperatures, seeds, and BN settings.
                     runs, BN-readjusted sample grids, nearest-neighbor check.
                     Configuration, training, and qualitative results
                     sections. \\
-    Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, shared Rivanna environment setup, CUDA verification, and evaluation reproducibility. \\
-    Levi Helebo   & \fillin{To be written by Levi.} \\
+    Darius Deng & Checkpoint sampling, temperature sweeps, FID/KID/IS evaluation, reference-set checks, result tables, sample figures, and evaluation reproducibility. \\
+    Levi Helebo   & Related work, category classifier (ResNet-18 and
+                    Inception-feature probe), category coverage and diversity
+                    analysis, feature-space memorization check, oral-exam demo
+                    script (\texttt{run\_demo.py}), and final report
+                    assembly. \\
+  
     \bottomrule
   \end{tabular}
 \end{table}
