@@ -1,0 +1,92 @@
+%% Drop-in replacement for \subsection{Category Coverage and Diversity} in report/report.tex.
+%% Copy figures/*.png from category_analysis/figures/ into report/figures/ first.
+%% Red \fillin{} items depend on the blind human audit (category_analysis/audit/).
+
+\subsection{Category Coverage and Diversity}
+\label{sec:coverage}
+Inception Score uses ImageNet classes, so it cannot tell whether samples cover
+the five SYSU categories. We therefore trained a category classifier on real
+SYSU-Shape images. It reuses the Inception-v3 network and weights from our
+FID/KID/IS evaluation as a fixed feature extractor (2048-d pool features) and
+fits a multinomial logistic regression on top. Training uses the seed-42
+training split of all three 64$\times$64 paddings and the constant 32$\times$32
+version; the regularization strength is chosen on the validation split. On the
+155 held-out test images the classifier reaches 94.2\% accuracy for edge
+padding (93--95\% across all four variants; Figure~\ref{fig:clfcm}).
+
+A five-class classifier always picks a class, so we define an image as
+\emph{ambiguous} when its top softmax probability falls below
+$\tau=0.66$. We set $\tau$ on the validation split as the 5th percentile of
+top probability among correctly classified real images, so 95\% of recognized
+real images clear it. On the test split, 96\% of edge-padded real images clear
+$\tau$, against 61--63\% of samples from the two three-scale edge models at
+$T=0.7$.
+
+\begin{table}[H]
+  \centering
+  \caption{Category distribution of training images versus 1,000 generated
+  images per model at $T=0.7$ (\%). Ambiguous: top probability $<\tau$.
+  TV: total-variation distance between the confidently labeled samples and the
+  training distribution.}
+  \label{tab:coverage}
+  \small
+  \begin{tabular}{lccccc|cc}
+    \toprule
+    & Airplane & Bicycle & Boat & Car & Motorbike & Ambiguous & TV \\
+    \midrule
+    Training           & 30.6 & 14.5 & 12.7 & 19.6 & 22.5 & --   & --   \\
+    large\_edge        & 21.2 &  2.0 &  8.4 & 13.0 & 16.1 & 39.3 & 0.11 \\
+    large\_edge\_aug   & 21.9 &  2.3 &  6.0 & 16.2 & 16.1 & 37.5 & 0.14 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{category_mix_t07.png}{0.8\textwidth}{1.6in}
+  \caption{Predicted category mix at $T=0.7$ for the two three-scale edge
+  models, against the training distribution.}
+  \label{fig:catmix}
+\end{figure}
+
+All five categories appear among confidently labeled samples for every model
+and temperature, so there is no complete category collapse. The mix is
+skewed, though. Bicycles are the clearest gap: they make up 14.5\% of
+training images but at most 4.3\% of samples from any model at any temperature. A
+goodness-of-fit test against the training distribution rejects it for every
+model and temperature ($\chi^2$, $p<10^{-8}$). A likely reason is that thin, high-frequency structures such as spokes and
+frames are what blurry 64$\times$64 samples reproduce worst. Airplanes on plain sky backgrounds are the most recognizable outputs.
+Raising the temperature from 0.6 to 1.0 increases the ambiguous share for
+every model (large\_edge\_aug: 35\% $\rightarrow$ 45\%).
+
+The classifier was trained on real photographs and is applied to blurry
+samples, so its labels on generated images can rely on context rather than
+object shape. Random confident samples show this: many ``bicycle'' and
+``boat'' predictions have no recognizable bicycle or boat, and appear to be
+driven by white or water-like backgrounds
+(Figure~\ref{fig:catexamples}). Under constant padding, the height of the black
+bars encodes the source image's aspect ratio, which differs by category. The
+large motorbike shares of the constant-padded large and main models (35--44\% at $T=0.7$) are
+therefore not comparable with the edge-padded rows. To measure label
+reliability directly, \fillin{N} team members blindly labeled 240 samples (20
+random confident samples per predicted class plus 20 ambiguous samples, per
+model). \fillin{Report per-class agreement from audit\_results.csv, e.g.\
+``humans agreed with X\% of airplane labels but only Y\% of bicycle labels''.}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{examples_large_edge_aug_t07.png}{0.85\textwidth}{2.4in}
+  \caption{Random large\_edge\_aug samples at $T=0.7$ for each predicted
+  category (classifier confidence above each image); bottom row: random
+  ambiguous samples. Failure cases include mixed vehicle parts, missing thin
+  structures, and rare impulse-noise borders (3.6\% of samples for this model).}
+  \label{fig:catexamples}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \figorbox{classifier_confusion_edge64.png}{0.42\textwidth}{1.6in}
+  \caption{Category classifier confusion matrix on the 155 held-out
+  edge-padded test images.}
+  \label{fig:clfcm}
+\end{figure}

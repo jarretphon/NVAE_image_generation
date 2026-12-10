@@ -1,0 +1,54 @@
+C=0.003 (val acc by C: {0.001: 0.935064935064935, 0.003: 0.9366883116883117, 0.01: 0.9318181818181818, 0.03: 0.9318181818181818, 0.1: 0.9334415584415584, 0.3: 0.9301948051948052, 1.0: 0.935064935064935})
+threshold tau=0.656
+
+== test edge_64: acc 0.942; above tau 0.961 with acc 0.946
+              precision    recall  f1-score   support
+
+    airplane      0.978     0.938     0.957        48
+     bicycle      0.913     0.913     0.913        23
+        boat      0.944     0.895     0.919        19
+         car      0.906     0.967     0.935        30
+   motorbike      0.944     0.971     0.958        35
+
+    accuracy                          0.942       155
+   macro avg      0.937     0.937     0.937       155
+weighted avg      0.943     0.942     0.942       155
+
+== test constant_64: acc 0.948; above tau 0.974 with acc 0.967
+              precision    recall  f1-score   support
+
+    airplane      0.958     0.958     0.958        48
+     bicycle      0.957     0.957     0.957        23
+        boat      0.944     0.895     0.919        19
+         car      1.000     0.900     0.947        30
+   motorbike      0.897     1.000     0.946        35
+
+    accuracy                          0.948       155
+   macro avg      0.951     0.942     0.945       155
+weighted avg      0.951     0.948     0.948       155
+
+== test reflect_64: acc 0.942; above tau 0.935 with acc 0.979
+              precision    recall  f1-score   support
+
+    airplane      0.941     1.000     0.970        48
+     bicycle      1.000     0.870     0.930        23
+        boat      0.938     0.789     0.857        19
+         car      0.903     0.933     0.918        30
+   motorbike      0.946     1.000     0.972        35
+
+    accuracy                          0.942       155
+   macro avg      0.946     0.918     0.929       155
+weighted avg      0.943     0.942     0.941       155
+
+== test constant_32: acc 0.929; above tau 0.845 with acc 0.985
+              precision    recall  f1-score   support
+
+    airplane      0.979     0.979     0.979        48
+     bicycle      0.947     0.783     0.857        23
+        boat      0.895     0.895     0.895        19
+         car      0.931     0.900     0.915        30
+   motorbike      0.875     1.000     0.933        35
+
+    accuracy                          0.929       155
+   macro avg      0.925     0.911     0.916       155
+weighted avg      0.931     0.929     0.928       155
