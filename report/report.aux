@@ -5,67 +5,100 @@
 \citation{vahdat2020nvae}
 \citation{sysushape}
 \citation{vahdat2020nvae}
-\citation{goodfellow2014gan}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
 \newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{1}{section.2}\protected@file@percent }
-\newlabel{sec:related}{{2}{1}{Related Work}{section.2}{}}
-\citation{vandenoord2016pixelcnn}
-\citation{dinh2017realnvp}
-\citation{kingma2018glow}
-\citation{kingma2014vae}
-\citation{kingma2016iaf}
-\citation{maaloe2019biva}
-\citation{ho2020ddpm}
 \citation{vahdat2020nvae}
-\citation{vahdat2020nvae}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{2}{Related Work}{section.2}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {3}Method}{2}{section.3}\protected@file@percent }
 \newlabel{sec:method}{{3}{2}{Method}{section.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Variational Autoencoders}{2}{subsection.3.1}\protected@file@percent }
-\newlabel{eq:elbo}{{1}{2}{Variational Autoencoders}{equation.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Hierarchical Latent Structure}{2}{subsection.3.2}\protected@file@percent }
-\newlabel{eq:hier}{{2}{2}{Hierarchical Latent Structure}{equation.2}{}}
-\citation{sysushape}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces NVAE architecture: a bottom-up encoder and a top-down decoder that share parameters for the prior. Adapted from~\cite  {vahdat2020nvae}.}}{3}{figure.caption.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}NVAE's Latent Hierarchy}{2}{subsection.3.2}\protected@file@percent }
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The hierarchical architecture used by NVAE, illustrated with three latent groups. Left: the bidirectional encoder combines bottom-up image features with a shared top-down network. Right: generation uses only the top-down network, sampling latent groups before producing the image. Here, $r$ denotes a residual network, $+$ combines features, and $h$ is a learned starting feature map. Reproduced from Fig.~2 of Vahdat and Kautz~\cite  {vahdat2020nvae}.}}{3}{figure.caption.1}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:arch}{{1}{3}{NVAE architecture: a bottom-up encoder and a top-down decoder that share parameters for the prior. Adapted from~\cite {vahdat2020nvae}}{figure.caption.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Residual Cells}{3}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Stabilizing Training}{3}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{3}{section.4}\protected@file@percent }
-\newlabel{sec:setup}{{4}{3}{Experimental Setup}{section.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset}{3}{subsection.4.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces SYSU-Shape images used for training.}}{4}{table.caption.2}\protected@file@percent }
-\newlabel{tab:data}{{1}{4}{SYSU-Shape images used for training}{table.caption.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Training, validation, and test splits of SYSU-Shape images}}{5}{figure.caption.3}\protected@file@percent }
-\newlabel{fig:train_test_split}{{2}{5}{Training, validation, and test splits of SYSU-Shape images}{figure.caption.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Implementation Details}{5}{subsection.4.2}\protected@file@percent }
+\newlabel{fig:nvae_architecture}{{1}{3}{The hierarchical architecture used by NVAE, illustrated with three latent groups. Left: the bidirectional encoder combines bottom-up image features with a shared top-down network. Right: generation uses only the top-down network, sampling latent groups before producing the image. Here, $r$ denotes a residual network, $+$ combines features, and $h$ is a learned starting feature map. Reproduced from Fig.~2 of Vahdat and Kautz~\cite {vahdat2020nvae}}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}NVAE Loss Function}{3}{subsection.3.3}\protected@file@percent }
+\newlabel{eq:nvae_loss}{{3}{3}{NVAE Loss Function}{equation.3}{}}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\citation{vahdat2020nvae}
+\citation{sysushape}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Residual Cells}{4}{subsection.3.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces NVAE residual cells: (a) top-down generative model and (b) bottom-up encoder. Labels above the layers indicate channel counts; $E$ is the expansion factor, BN is batch normalization, and SE is squeeze-and-excitation. The lower path is the residual skip connection. Reproduced from Fig.~3 of Vahdat and Kautz~\cite  {vahdat2020nvae}.}}{4}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:nvae_residual_cells}{{2}{4}{NVAE residual cells: (a) top-down generative model and (b) bottom-up encoder. Labels above the layers indicate channel counts; $E$ is the expansion factor, BN is batch normalization, and SE is squeeze-and-excitation. The lower path is the residual skip connection. Reproduced from Fig.~3 of Vahdat and Kautz~\cite {vahdat2020nvae}}{figure.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Stable Training}{4}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{5}{section.4}\protected@file@percent }
+\newlabel{sec:setup}{{4}{5}{Experimental Setup}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset}{5}{subsection.4.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces SYSU-Shape images used for training.}}{5}{table.caption.3}\protected@file@percent }
+\newlabel{tab:data}{{1}{5}{SYSU-Shape images used for training}{table.caption.3}{}}
+\citation{vahdat2020nvae}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Training, validation, and test splits of SYSU-Shape images}}{6}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:train_test_split}{{3}{6}{Training, validation, and test splits of SYSU-Shape images}{figure.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Implementation Details}{6}{subsection.4.2}\protected@file@percent }
+\citation{vahdat2020nvae}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Model and training configurations. All runs share the settings in the lower part of the table.}}{7}{table.caption.5}\protected@file@percent }
+\newlabel{tab:hparams}{{2}{7}{Model and training configurations. All runs share the settings in the lower part of the table}{table.caption.5}{}}
 \citation{heusel2017fid}
 \citation{binkowski2018kid}
 \citation{salimans2016is}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Model and training configuration.}}{6}{table.caption.4}\protected@file@percent }
-\newlabel{tab:hparams}{{2}{6}{Model and training configuration}{table.caption.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Evaluation Metrics}{6}{subsection.4.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{6}{section.5}\protected@file@percent }
-\newlabel{sec:results}{{5}{6}{Results}{section.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Quantitative Results}{6}{subsection.5.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Unconditional generation on SYSU-Shape (all five categories). FID and KID: lower is better. IS: higher is better. KID is reported $\times 10^{3}$, mean $\pm $ std over subsets.}}{7}{table.caption.5}\protected@file@percent }
-\newlabel{tab:metrics}{{3}{7}{Unconditional generation on SYSU-Shape (all five categories). FID and KID: lower is better. IS: higher is better. KID is reported $\times 10^{3}$, mean $\pm $ std over subsets}{table.caption.5}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Training curves: \textcolor {red}{[negative ELBO (or bits per dimension), reconstruction loss, and KL term]} over \textcolor {red}{[epochs/iterations]}.}}{7}{figure.caption.6}\protected@file@percent }
-\newlabel{fig:curves}{{3}{7}{Training curves: \fillin {negative ELBO (or bits per dimension), reconstruction loss, and KL term} over \fillin {epochs/iterations}}{figure.caption.6}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Qualitative Results}{7}{subsection.5.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Unconditional NVAE samples on SYSU-Shape at $t=\textcolor {red}{[]}$. \textcolor {red}{[Random, not cherry-picked.]}}}{8}{figure.caption.7}\protected@file@percent }
-\newlabel{fig:samples}{{4}{8}{Unconditional NVAE samples on SYSU-Shape at $t=\fillin {}$. \fillin {Random, not cherry-picked.}}{figure.caption.7}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Reconstructions. \textcolor {red}{[Optional, but useful for showing that the latent hierarchy captures the input.]}}}{8}{figure.caption.8}\protected@file@percent }
-\newlabel{fig:recon}{{5}{8}{Reconstructions. \fillin {Optional, but useful for showing that the latent hierarchy captures the input.}}{figure.caption.8}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Category Coverage and Diversity}{8}{subsection.5.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Category distribution of training images versus generated images (\textcolor {red}{[N]} samples).}}{8}{table.caption.9}\protected@file@percent }
-\newlabel{tab:coverage}{{4}{8}{Category distribution of training images versus generated images (\fillin {N} samples)}{table.caption.9}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Representative failure cases: \textcolor {red}{[e.g.\ blurry shapes, mixed categories, broken thin structures such as bicycle spokes.]}}}{9}{figure.caption.10}\protected@file@percent }
-\newlabel{fig:failures}{{6}{9}{Representative failure cases: \fillin {e.g.\ blurry shapes, mixed categories, broken thin structures such as bicycle spokes.}}{figure.caption.10}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion}{9}{section.6}\protected@file@percent }
-\newlabel{sec:discussion}{{6}{9}{Discussion}{section.6}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}Critique and Future Work}{9}{section.7}\protected@file@percent }
-\newlabel{sec:critique}{{7}{9}{Critique and Future Work}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Evaluation Metrics}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{9}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{9}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Training Behavior and Likelihood}{9}{subsection.5.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Training NELBO and validation bits/dim (154 held-out images, checked every 20 epochs) over 1,000 epochs. The dashed line marks the best validation epoch, which is the checkpoint we keep.}}{9}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:curves}{{4}{9}{Training NELBO and validation bits/dim (154 held-out images, checked every 20 epochs) over 1,000 epochs. The dashed line marks the best validation epoch, which is the checkpoint we keep}{figure.caption.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Validation bits/dim of all runs (154 images, lower is better). ``Best'' is the checkpoint we use for sampling. ``Final'' is the evaluation after the last epoch (999), with $\log p$ estimated from 1,000 importance samples per image (for the edge run, the ELBO is the last regular validation at epoch 999). Values are comparable only within the same padding style and resolution.}}{9}{table.caption.7}\protected@file@percent }
+\newlabel{tab:likelihood}{{3}{9}{Validation bits/dim of all runs (154 images, lower is better). ``Best'' is the checkpoint we use for sampling. ``Final'' is the evaluation after the last epoch (999), with $\log p$ estimated from 1,000 importance samples per image (for the edge run, the ELBO is the last regular validation at epoch 999). Values are comparable only within the same padding style and resolution}{table.caption.7}{}}
+\citation{vahdat2020nvae}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Large edge-padding model with random crops: training NELBO and validation bits/dim. Validation improves until the last epoch.}}{10}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:crops}{{5}{10}{Large edge-padding model with random crops: training NELBO and validation bits/dim. Validation improves until the last epoch}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Batch-Norm Re-estimation Before Sampling}{10}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:bn}{{5.2}{10}{Batch-Norm Re-estimation Before Sampling}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Main model, $64\times 64$, $t=0.7$. From left: real training images; samples with BN statistics from training; samples after re-estimating BN statistics (random draw per pixel); the same samples as decoder means. The ``before'' and ``after'' grids use different random latents.}}{11}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:bn}{{6}{11}{Main model, $64\times 64$, $t=0.7$. From left: real training images; samples with BN statistics from training; samples after re-estimating BN statistics (random draw per pixel); the same samples as decoder means. The ``before'' and ``after'' grids use different random latents}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Qualitative Results}{11}{subsection.5.3}\protected@file@percent }
+\newlabel{sec:padding}{{5.3}{11}{Qualitative Results}{subsection.5.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Random samples (not cherry-picked) at $t=0.7$, BN statistics re-estimated, decoder mean. Columns: constant, edge, and reflect padding. Rows: main model (2 latent scales, 4.25\,M parameters) and large model (3 latent scales, 13.5\,M parameters).}}{11}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:padding}{{7}{11}{Random samples (not cherry-picked) at $t=0.7$, BN statistics re-estimated, decoder mean. Columns: constant, edge, and reflect padding. Rows: main model (2 latent scales, 4.25\,M parameters) and large model (3 latent scales, 13.5\,M parameters)}{figure.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Edge padding, large model, $t=0.7$, BN re-estimated, decoder mean, random samples. Left: real training images. Middle: no crops (best checkpoint, epoch 680). Right: with random crops (best checkpoint, epoch 999).}}{12}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:cropsamples}{{8}{12}{Edge padding, large model, $t=0.7$, BN re-estimated, decoder mean, random samples. Left: real training images. Middle: no crops (best checkpoint, epoch 680). Right: with random crops (best checkpoint, epoch 999)}{figure.caption.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Effect of temperature (BN re-estimated, decoder mean). From left: main $64\times 64$ model at $t=0.5$ and $t=1.0$; $32\times 32$ model at $t=0.6$ and $t=0.8$. Within each model, the same random latents are used at both temperatures.}}{13}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:temp}{{9}{13}{Effect of temperature (BN re-estimated, decoder mean). From left: main $64\times 64$ model at $t=0.5$ and $t=1.0$; $32\times 32$ model at $t=0.6$ and $t=0.8$. Within each model, the same random latents are used at both temperatures}{figure.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces First 20 draws from large\_edge\_aug at $T=0.7$.}}{13}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:samples}{{10}{13}{First 20 draws from large\_edge\_aug at $T=0.7$}{figure.caption.13}{}}
+\gdef \LT@i {\LT@entry 
+    {3}{81.35617pt}\LT@entry 
+    {3}{25.9917pt}\LT@entry 
+    {3}{33.90004pt}\LT@entry 
+    {3}{42.41672pt}\LT@entry 
+    {3}{80.74168pt}\LT@entry 
+    {3}{64.31667pt}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces First ten draws from large\_edge (top two rows) and large\_edge\_aug (bottom two rows) at $T=0.7$, using the same sampling protocol and draw indices.}}{14}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:crop-comparison}{{11}{14}{First ten draws from large\_edge (top two rows) and large\_edge\_aug (bottom two rows) at $T=0.7$, using the same sampling protocol and draw indices}{figure.caption.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Quantitative Results}{14}{subsection.5.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Unconditional generation. KID is multiplied by $10^3$.}}{14}{table.4}\protected@file@percent }
+\newlabel{tab:metrics}{{4}{14}{Unconditional generation. KID is multiplied by $10^3$}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Memorization Check}{16}{subsection.5.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces The 16 samples of the large constant-padding model that are closest to any training image (left of each pair) and their nearest training image (right), with pixel RMSE.}}{16}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:nn}{{12}{16}{The 16 samples of the large constant-padding model that are closest to any training image (left of each pair) and their nearest training image (right), with pixel RMSE}{figure.caption.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}Category Coverage}{16}{subsection.5.6}\protected@file@percent }
+\newlabel{sec:coverage}{{5.6}{16}{Category Coverage}{subsection.5.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion}{17}{section.6}\protected@file@percent }
+\newlabel{sec:discussion}{{6}{17}{Discussion}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Critique and Future Work}{17}{section.7}\protected@file@percent }
+\newlabel{sec:critique}{{7}{17}{Critique and Future Work}{section.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{18}{section.8}\protected@file@percent }
+\newlabel{sec:conclusion}{{8}{18}{Conclusion}{section.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Reproducibility}{18}{appendix.A}\protected@file@percent }
+\newlabel{app:repro}{{A}{18}{Reproducibility}{appendix.A}{}}
 \bibcite{vahdat2020nvae}{1}
 \bibcite{sysushape}{2}
 \bibcite{kingma2014vae}{3}
@@ -73,15 +106,15 @@
 \bibcite{maaloe2019biva}{5}
 \bibcite{goodfellow2014gan}{6}
 \bibcite{vandenoord2016pixelcnn}{7}
-\bibcite{dinh2017realnvp}{8}
-\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{10}{section.8}\protected@file@percent }
-\newlabel{sec:conclusion}{{8}{10}{Conclusion}{section.8}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {A}Reproducibility}{10}{appendix.A}\protected@file@percent }
-\newlabel{app:repro}{{A}{10}{Reproducibility}{appendix.A}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {B}Team Contributions}{10}{appendix.B}\protected@file@percent }
-\bibcite{kingma2018glow}{9}
-\bibcite{ho2020ddpm}{10}
-\bibcite{heusel2017fid}{11}
-\bibcite{binkowski2018kid}{12}
-\bibcite{salimans2016is}{13}
-\gdef \@abspage@last{11}
+\bibcite{vandenoord2016pixelrnn}{8}
+\bibcite{dinh2017realnvp}{9}
+\bibcite{kingma2018glow}{10}
+\bibcite{ho2020ddpm}{11}
+\bibcite{hu2018se}{12}
+\bibcite{sandler2018mobilenetv2}{13}
+\@writefile{toc}{\contentsline {section}{\numberline {B}Team Contributions}{20}{appendix.B}\protected@file@percent }
+\bibcite{ramachandran2017swish}{14}
+\bibcite{heusel2017fid}{15}
+\bibcite{binkowski2018kid}{16}
+\bibcite{salimans2016is}{17}
+\gdef \@abspage@last{21}
