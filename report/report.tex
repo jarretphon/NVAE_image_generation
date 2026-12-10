@@ -128,7 +128,138 @@ description). Our contributions are:
 \section{Method}
 \label{sec:method}
 
-\fillin{To be written by Jarret.}
+\subsection{Variational Autoencoders}
+A VAE models an image $\vx$ through latent variables $\vz$, with joint
+distribution $p_\theta(\vx,\vz)=p(\vz)p_\theta(\vx\mid\vz)$.
+The encoder $q_\phi(\vz\mid\vx)$ approximates the intractable posterior,
+while the decoder $p_\theta(\vx\mid\vz)$ maps latent samples to an image
+distribution. In a basic VAE, the prior is usually $\Normal(0,I)$ and the
+encoder predicts a diagonal Gaussian with mean $\mu_\phi(\vx)$ and standard
+deviation $\sigma_\phi(\vx)$. Sampling uses the reparameterization
+$\vz=\mu_\phi(\vx)+\sigma_\phi(\vx)\odot\epsilon$, where
+$\epsilon\sim\Normal(0,I)$, so gradients can pass through the encoder.
+
+Training maximizes the evidence lower bound (ELBO):
+\begin{equation}
+  \mathcal{L}(\vx)
+  = \E_{q_\phi(\vz\mid\vx)}[\log p_\theta(\vx\mid\vz)]
+    - \KL\!\left(q_\phi(\vz\mid\vx)\,\|\,p(\vz)\right)
+  \leq \log p_\theta(\vx).
+\end{equation}
+The reconstruction term rewards explaining the input image, while the KL
+term penalizes differences between the encoded distribution and the prior.
+Equivalently, training minimizes the negative ELBO (NELBO).
+
+\subsection{NVAE's Latent Hierarchy}
+NVAE~\cite{vahdat2020nvae} replaces a single latent representation with
+$L$ groups arranged across spatial scales:
+\begin{equation}
+  p_\theta(\vz)=\prod_{l=1}^{L}p_\theta(\vz_l\mid\vz_{<l}),
+  \qquad
+  q_\phi(\vz\mid\vx)=\prod_{l=1}^{L}
+    q_\phi(\vz_l\mid\vz_{<l},\vx).
+\end{equation}
+Here, $\vz_{<l}$ denotes the preceding groups. Each conditional is a
+diagonal Gaussian; unlike the basic VAE, later groups have learned priors
+conditioned on earlier samples. Coarse spatial scales capture global
+structure, while finer scales can represent local details.
+
+Figure~\ref{fig:nvae_architecture} shows inference and generation.
+During training, a bottom-up network extracts image features. A shared
+top-down network combines these features with earlier latent samples to
+infer each group's posterior and compute its prior. The ELBO retains the
+reconstruction term, but replaces the single KL penalty with a sum over
+groups, averaging each conditional KL over the preceding posterior samples.
+During generation, the bottom-up encoder is unnecessary: the model samples
+each group from its prior in order, then produces the image through the
+decoder. Groups are sequential, but variables within each group are sampled
+in parallel; pixels are not generated one at a time.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.48\textwidth]{nvae_architecture.pdf}
+  \caption{The hierarchical architecture used by NVAE, illustrated with
+  three latent groups. Left: the bidirectional encoder combines bottom-up
+  image features with a shared top-down network. Right: generation uses
+  only the top-down network, sampling latent groups before producing the
+  image. Here, $r$ denotes a residual network, $+$ combines features, and
+  $h$ is a learned starting feature map. Reproduced from Fig.~2
+  of Vahdat and Kautz~\cite{vahdat2020nvae}.}
+  \label{fig:nvae_architecture}
+\end{figure}
+
+\subsection{NVAE Loss Function}
+Following Eq.~(1) in the NVAE paper~\cite{vahdat2020nvae}, the variational
+lower bound is
+\begin{equation}
+\begin{aligned}
+  \mathcal{L}_{\mathrm{VAE}}(\vx)
+  :={}& \E_{q(\vz\mid\vx)}[\log p(\vx\mid\vz)]
+       - \KL\!\left(q(\vz_1\mid\vx)\,\|\,p(\vz_1)\right) \\
+     &- \sum_{l=2}^{L}\E_{q(\vz_{<l}\mid\vx)}
+       \!\left[\KL\!\left(q(\vz_l\mid\vx,\vz_{<l})
+                    \,\|\,p(\vz_l\mid\vz_{<l})\right)\right].
+\end{aligned}
+\label{eq:nvae_loss}
+\end{equation}
+The first term rewards reconstruction. The second penalizes mismatch
+between the top group's posterior and prior, and the sum applies the same
+penalty to each later group, averaged over preceding posterior samples.
+As in the paper, parameter subscripts are omitted here for clarity.
+Training maximizes this ELBO, or equivalently minimizes its negative.
+The additional training regularization is discussed below.
+
+\subsection{Residual Cells}
+Figure~\ref{fig:nvae_residual_cells} shows NVAE's two residual-cell designs.
+\textbf{Top-down generative model.} A $1\times1$ convolution expands the
+channels from $C$ to $EC$, a $5\times5$ depthwise convolution processes each
+channel separately, and a second $1\times1$ convolution projects back to
+$C$ channels. The large kernel captures wider spatial relationships with
+fewer parameters than a full convolution, while the $1\times1$ layers mix
+information across channels to improve expressiveness.
+
+\textbf{Bottom-up encoder.} Two $3\times3$ convolutions retain $C$ channels,
+each preceded by batch normalization (BN) and Swish. The authors found no
+performance gain from depthwise cells in this network, so they use this
+simpler design to reduce feature-memory requirements~\cite{vahdat2020nvae}.
+
+Both designs use BN to normalize activations, Swish for smooth nonlinear
+transformations, and squeeze-and-excitation (SE) to reweight channels using
+global image information. A skip connection adds the cell's input to its
+transformed output, helping information and gradients pass through the deep
+network.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{nvae_residual_cells.pdf}
+  \caption{NVAE residual cells: (a) top-down generative model and
+  (b) bottom-up encoder. Labels above the layers indicate channel counts;
+  $E$ is the expansion factor, BN is batch normalization, and SE is
+  squeeze-and-excitation. The lower path is the residual skip connection.
+  Reproduced from Fig.~3 of Vahdat and Kautz~\cite{vahdat2020nvae}.}
+  \label{fig:nvae_residual_cells}
+\end{figure}
+
+\subsection{Stable Training}
+Deep hierarchies can become unstable when a group's posterior and prior
+diverge, producing large KL gradients. NVAE predicts posterior parameters
+as adjustments to the prior parameters:
+\begin{equation}
+  \mu_{q,l}=\mu_{p,l}+\Delta\mu_l,
+  \qquad
+  \sigma_{q,l}=\sigma_{p,l}\odot\Delta\sigma_l,
+  \quad \Delta\sigma_l>0.
+\end{equation}
+This residual parameterization lets the posterior track changes in its
+prior. NVAE also adds a spectral regularization penalty to the minimized
+loss, penalizing the largest singular values of convolutional weights to
+limit amplification of input changes~\cite{vahdat2020nvae}. Regularizing
+BN scales similarly limits amplification of mismatched batch statistics.
+Our runs also
+use KL warm-up to introduce the KL penalty gradually. We retain these
+architectural and stability mechanisms in our smaller models and use no
+encoder normalizing flows. Model sizes and training settings are given in
+Section~\ref{sec:setup}.
 
 %% ===================================================================
 \section{Experimental Setup}
@@ -168,10 +299,16 @@ Each resolution is generated directly from the original images.
 During loading, images are converted to floating-point tensors with pixel
 values scaled from $[0,255]$ to $[0,1]$.
 
-Random data augmentation applied to the current preprocessing pipeline:
-\begin{itemize}
-    \item \fillin{}
+\textbf{Random data augmentation.} Augmentations are applied during training
+after the deterministic preprocessing above:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Horizontal flip:} all training runs flip each image
+          horizontally with probability $0.5$.
+    \item \textbf{Random crop and resize:} randomly crops 88--100\% of the
+          image area and resizes it to $64\times64$ using bilinear
+          interpolation.
 \end{itemize}
+Validation and test images receive no random augmentation.
 
 \begin{figure}[H]
     \centering
@@ -784,7 +921,10 @@ paths, and commands to inspect the job and metrics.\par}
   \item \textbf{Training environment:} Python 3.11, PyTorch 2.14.1 (CUDA 12.6 build),
         NumPy 2.4.6. On Rivanna, \texttt{bash training/setup\_env.sh}
         creates the conda environment \texttt{nvae}.
-  \item \textbf{Data:} \fillin{To be written by Jarret.}
+  \item \textbf{Data:} The processed images are available in
+        \path{sysu-shape-dataset-processed/}. To recreate them, run all
+        cells in \path{preprocessing/preprocess.ipynb} from the
+        \texttt{preprocessing/} directory.
   \item \textbf{Training} (from the repository root): \texttt{sbatch
         training/train64.slurm} for the main model; \texttt{train32.slurm},
         \texttt{train64\_large.slurm}, and the \texttt{\_edge} and
@@ -825,7 +965,10 @@ counts, temperatures, seeds, and BN settings.
     \toprule
     Member & Contribution \\
     \midrule
-    Jarret Phon   & \fillin{To be written by Jarret.} \\
+    Jarret Phon   & Image preprocessing, data augmentation, splitting the
+                    data into training, validation, and test sets, adaptation
+                    of the NVAE code to load the SYSU-Shape dataset, and
+                    model training on Rivanna. \\
     Mehnaz Tasnim & Training on Rivanna: environment, code fixes and tests,
                     Slurm scripts, model configurations, all eight training
                     runs, BN-readjusted sample grids, nearest-neighbor check.

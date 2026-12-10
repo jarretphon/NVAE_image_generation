@@ -59,6 +59,8 @@ INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/la
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/caption/subcaption.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/float/float.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/float/float.sty
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/tools/longtable.sty
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/tools/longtable.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/enumitem/enumitem.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/enumitem/enumitem.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/xcolor/xcolor.sty
@@ -132,6 +134,8 @@ INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/la
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/00miktex/epstopdf-sys.cfg
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/00miktex/epstopdf-sys.cfg
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/00miktex/epstopdf-sys.cfg
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/caption/ltcaption.sty
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/caption/ltcaption.sty
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/tex/latex/graphics/color.sty
 INPUT ./report.out
 INPUT ./report.out
@@ -144,6 +148,8 @@ OUTPUT report.out
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmr17.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx12.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmr12.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmtt10.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/jknappen/ec/tcrm1095.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx10.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm
@@ -181,10 +187,8 @@ INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/symbols/msbm7.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx8.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx6.tfm
-INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/jknappen/ec/tcrm1095.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/data/fonts/map/pdftex/pdftex.map
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx12.tfm
-INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmtt10.tfm
 INPUT ./figures/train_test_split.png
 INPUT ./figures/train_test_split.png
 INPUT ./figures/train_test_split.png
@@ -192,10 +196,78 @@ INPUT ./figures/train_test_split.png
 INPUT ./figures/train_test_split.png
 INPUT ./figures/train_test_split.png
 INPUT ./figures/train_test_split.png
-INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmtt10.tfm
-INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmti10.tfm
-INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx7.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmr9.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmmi9.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmsy9.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/cmextra/cmex9.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx9.tfm
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx5.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/symbols/msam10.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/amsfonts/symbols/msbm10.tfm
+INPUT ./figures/curves_sysu64.png
+INPUT ./figures/curves_sysu64.png
+INPUT ./figures/curves_sysu64.png
+INPUT ./figures/curves_sysu64.png
+INPUT ./figures/curves_sysu64.png
+INPUT ./figures/curves_sysu64.png
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmbx7.tfm
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu32.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT ./figures/curves_sysu64_large_edge_aug.png
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmti10.tfm
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/before_after_bn64.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/padding_x_scales_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/crops_vs_nocrops_T0.7.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/temperatures_bn.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/samples_grid.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/crop_comparison.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT ./figures/nearest_train_sysu64_large.png
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmti10.tfm
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/tfm/public/cm/cmtt10.tfm
 INPUT report.aux
 INPUT ./report.out
 INPUT ./report.out
@@ -221,10 +293,16 @@ INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmr12.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmr8.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmr8.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmr9.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmr9.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy10.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy10.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy6.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy6.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy8.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy8.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy9.pfb
+INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmsy9.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmti10.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmti10.pfb
 INPUT /Users/jarretphon/Library/Application Support/MiKTeX/texmfs/install/fonts/type1/public/amsfonts/cm/cmtt10.pfb
