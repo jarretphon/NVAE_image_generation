@@ -1,3 +1,5 @@
 demo/demo_assets/fidelity_cache/
 
 /handoff/
+
+.venv-eval/
